@@ -1,15 +1,18 @@
+import Footer from "@/src/components/Footer";
+import Header from "@/src/components/Header";
 import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Index() {
   return (
-    <View
+    <SafeAreaView
       style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
+        height: "100%",
+        width: "100%",
       }}
     >
-      <Text>Edit app/index.tsx to edit this screen.</Text>
-    </View>
+      <Header></Header>
+      <Footer></Footer>
+    </SafeAreaView>
   );
 }
