@@ -6,16 +6,16 @@ from app.schemas.device import (
     DeviceBootstrapRequest,
     DeviceBootstrapResponse,
 )
-from app.services.device_service import bootstrap_device
+from app.services.device_service import registration_check
 
-router = APIRouter(prefix="/devices", tags=["devices"])
+router = APIRouter()
 
-@router.post("/bootstrap", response_model=DeviceBootstrapResponse)
-async def bootstrap_device_endpoint(
+@router.post("/registration", response_model=DeviceBootstrapResponse)
+async def registration_check_endpoint(
     payload: DeviceBootstrapRequest,
     db: AsyncSession = Depends(get_db),
 ) -> DeviceBootstrapResponse:
-    device, is_new_device = await bootstrap_device(db, payload.device_id)
+    device, is_new_device = await registration_check(db, payload.device_id)
     return DeviceBootstrapResponse(
         device_id=device.device_id,
         is_new_device=is_new_device,

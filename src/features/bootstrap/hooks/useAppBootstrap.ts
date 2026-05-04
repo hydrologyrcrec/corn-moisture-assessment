@@ -20,22 +20,20 @@ export function useAppBootstrap() {
   const runBootstrap = useCallback(async () => {
     try {
       setStage("bootstrapping");
-
+  
+      // 1. Camera permission
       const permission = await requestCameraPermission();
       setCameraPermission(permission);
-
+  
+      // 2. Get stored device_id
       const localDeviceId = await getStoredDeviceId();
-
-      if (localDeviceId) {
-        setDeviceId(localDeviceId);
-        setStage("ready");
-        return;
-      }
-
+  
+      // 3. ALWAYS call backend
       const response = await bootstrapDevice({
-        device_id: "",
+        device_id: localDeviceId ?? "",
       });
-
+  
+      // 4. Save (important for first-time or restore)
       await saveStoredDeviceId(response.device_id);
       setDeviceId(response.device_id);
       setStage("ready");

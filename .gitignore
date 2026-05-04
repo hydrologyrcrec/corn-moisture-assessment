@@ -42,49 +42,40 @@ app-example
 /ios
 /android
 
-# -------------------
 # Terraform core
-# -------------------
 .terraform/
 *.tfstate
 *.tfstate.*
 crash.log
 
-# -------------------
 # Sensitive variables
-# -------------------
 *.tfvars
 *.tfvars.json
 
-# -------------------
 # Override files
-# -------------------
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
 
-# -------------------
 # CLI config files
-# -------------------
 .terraformrc
 terraform.rc
 
-# -------------------
 # Plan files
-# -------------------
 *.tfplan
 
-# -------------------
 # Logs
-# -------------------
 *.log
 
-# -------------------
 # OS / Editor
-# -------------------
 .DS_Store
 .vscode/
 .idea/
 
+# env file
 .env
+
+# python
+*pycache*
+venv

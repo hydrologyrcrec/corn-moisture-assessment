@@ -41,7 +41,7 @@ export default function AnimatedSplash({ onComplete }: Props) {
   return (
     <View style={styles.container}>
       <Animated.Image
-        source={require("@/assets/images/logo.png")}
+        source={require("@/assets/images/corn.png")}
         style={[
           styles.logo,
           {

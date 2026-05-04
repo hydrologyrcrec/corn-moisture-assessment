@@ -5,3 +5,16 @@ export const AppInfo = {
 }
 
 export const AppFeatures = ['Info', 'Capture', 'Results', 'History', 'Settings']
+
+export const APP_CONSTANTS = {
+    STORAGE_KEYS: {
+      DEVICE_ID: "cma_device_id",
+    },
+    API: {
+      BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
+      TIMEOUT_MS: 10000,
+    },
+    SPLASH: {
+      DURATION_MS: 1400,
+    },
+  };

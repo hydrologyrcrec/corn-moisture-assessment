@@ -7,7 +7,7 @@ import {
 export async function bootstrapDevice(
   payload: DeviceBootstrapRequest
 ): Promise<DeviceBootstrapResponse> {
-  return apiFetch<DeviceBootstrapResponse>("/devices/bootstrap", {
+  return apiFetch<DeviceBootstrapResponse>("/registration", {
     method: "POST",
     body: JSON.stringify(payload),
   });
