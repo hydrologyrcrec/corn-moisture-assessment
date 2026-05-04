@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { bootstrapDevice } from "@/src/features/bootstrap/services/bootstrapDevice";
+import { bootstrapDevice } from "@/src/services/bootstrapDevice";
 import { requestCameraPermission } from "@/src/services/permissions/camera";
 import {
   getStoredDeviceId,

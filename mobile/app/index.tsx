@@ -6,9 +6,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Header from "@/src/components/Header";
 import Footer from "@/src/components/Footer";
 
-import AnimatedSplash from "@/src/features/bootstrap/components/AnimatedSplash";
-import { useAppBootstrap } from "@/src/features/bootstrap/hooks/useAppBootstrap";
-import CameraPermissionGate from "@/src/components/camera/CameraPermissionGate";
+import AnimatedSplash from "@/src/components/ui/AnimatedSplash";
+import { useAppBootstrap } from "@/src/hooks/useAppBootstrap";
+import CameraPermissionGate from "@/src/components/ui/camera/CameraPermissionGate";
 
 export default function Index() {
   const { stage, cameraPermission, deviceId, error, runBootstrap } =
