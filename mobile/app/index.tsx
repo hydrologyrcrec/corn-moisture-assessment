@@ -1,22 +1,32 @@
-import React from "react";
 import { ActivityIndicator, Button, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-import Header from "@/src/components/Header";
-import Footer from "@/src/components/Footer";
-
 import AnimatedSplash from "@/src/components/ui/AnimatedSplash";
 import { useAppBootstrap } from "@/src/hooks/useAppBootstrap";
 import CameraPermissionGate from "@/src/components/ui/camera/CameraPermissionGate";
+import React, { useEffect } from "react";
+
+let hasShownStartupFlow = false;
 
 export default function Index() {
   const { stage, cameraPermission, deviceId, error, runBootstrap } =
     useAppBootstrap();
 
+  useEffect(() => {
+    if (stage === "splash" && hasShownStartupFlow) {
+      runBootstrap();
+    }
+  }, [stage, runBootstrap]);
+
   // 1. Splash screen
-  if (stage === "splash") {
-    return <AnimatedSplash onComplete={runBootstrap} />;
+  if (stage === "splash" && !hasShownStartupFlow) {
+    return (
+      <AnimatedSplash
+        onComplete={() => {
+          hasShownStartupFlow = true;
+          runBootstrap();
+        }}
+      />
+    );
   }
 
   // 2. Bootstrapping (loading)
@@ -48,10 +58,6 @@ export default function Index() {
   // 5. MAIN APP UI (your original layout)
   return (
     <View style={styles.screen}>
-      <SafeAreaView edges={["top"]} style={styles.headerSafe}>
-        <Header />
-      </SafeAreaView>
-  
       <View style={styles.body}>
         <Text style={styles.title}>Corn Moisture Assessment</Text>
         <Text style={styles.text}>Device ID: {deviceId}</Text>
@@ -61,10 +67,6 @@ export default function Index() {
           onPress={() => router.push("/capture")}
         />
       </View>
-  
-      <SafeAreaView edges={["bottom"]} style={styles.footerSafe}>
-        <Footer />
-      </SafeAreaView>
     </View>
   );
 }

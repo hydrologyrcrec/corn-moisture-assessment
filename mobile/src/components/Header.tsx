@@ -15,6 +15,7 @@ export default function Header() {
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 16,
+      backgroundColor: "yellow",
     },
     title: {
       fontSize: 24,

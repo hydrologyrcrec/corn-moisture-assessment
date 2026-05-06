@@ -27,7 +27,7 @@ async def upload_image(
     service = ImageService(db)
     logger.info(
         "Image upload request received",
-        extra={"device_id": str(device_id), "filename": image_file.filename},
+        extra={"device_id": str(device_id), "file_name": image_file.filename},
     )
     try:
         image = await service.create_image_job(
@@ -88,15 +88,18 @@ async def get_image_prediction(
         "Prediction lookup request received",
         extra={"image_id": str(image_id), "device_id": str(device_id)},
     )
-    image = await service.get_image_by_device_and_image(
+    image_data = await service.get_image_by_device_and_image(
         device_id=device_id,
         image_id=image_id,
     )
-    if image is None:
+    if image_data is None:
         raise HTTPException(
             status_code=404,
             detail="Image not found for this device.",
         )
+
+    image = image_data["image"]
+
     return ImagePredictionResponse(
         image_id=image.image_id,
         device_id=image.device_id,
@@ -105,6 +108,7 @@ async def get_image_prediction(
         error_message=image.error_message,
         created_at=image.created_at,
         updated_at=image.updated_at,
+        image_url=image_data["image_url"],
     )
 
 @router.get(
@@ -128,19 +132,21 @@ async def get_image_history(
         extra={"device_id": str(device_id)},
     )
     images = await service.get_images_by_device(device_id=device_id)
+    print("images", images)
 
     return ImageHistoryResponse(
         images=[
             ImagePredictionResponse(
-                image_id=image.image_id,
-                device_id=image.device_id,
-                status=image.status,
-                prediction=image.prediction,
-                error_message=image.error_message,
-                created_at=image.created_at,
-                updated_at=image.updated_at,
+                image_id=image_data["image"].image_id,
+                device_id=image_data["image"].device_id,
+                status=image_data["image"].status,
+                prediction=image_data["image"].prediction,
+                error_message=image_data["image"].error_message,
+                created_at=image_data["image"].created_at,
+                updated_at=image_data["image"].updated_at,
+                image_url=image_data["image_url"],
             )
-            for image in images
+            for image_data in images
         ]
     )
 
@@ -164,13 +170,16 @@ async def get_latest_image_result(
         "Latest prediction request received",
         extra={"device_id": str(device_id)},
     )
-    image = await service.get_latest_image_by_device(device_id=device_id)
+    image_data = await service.get_latest_image_by_device(device_id=device_id)
+    print("image_data", image_data)
 
-    if image is None:
+    if image_data is None:
         raise HTTPException(
             status_code=404,
             detail="No image records found for this device.",
         )
+
+    image = image_data["image"]
 
     return ImagePredictionResponse(
         image_id=image.image_id,
@@ -180,4 +189,5 @@ async def get_latest_image_result(
         error_message=image.error_message,
         created_at=image.created_at,
         updated_at=image.updated_at,
+        image_url=image_data["image_url"],
     )

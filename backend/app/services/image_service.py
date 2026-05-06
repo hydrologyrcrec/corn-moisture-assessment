@@ -2,16 +2,16 @@ import logging
 import uuid
 from uuid import UUID
 from fastapi import UploadFile
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.image import Image
 from app.services.storage_service import StorageService
-from sqlalchemy import select, desc
 logger = logging.getLogger(__name__)
 
 class ImageService:
     """
     What:
-        Coordinates image DB creation and S3 upload.
+        Coordinates image DB creation, S3 upload, DB reads, and image URL generation.
     Why:
         The API route should stay thin. Business logic belongs in services.
     """
@@ -36,8 +36,6 @@ class ImageService:
 
         image_id = uuid.uuid4()
         extension = self.ALLOWED_CONTENT_TYPES[image_file.content_type]
-
-        # s3_key is the exact storage path inside your S3 bucket.
         s3_key = f"images/{device_id}/{image_id}{extension}"
 
         file_bytes = await image_file.read()
@@ -101,18 +99,11 @@ class ImageService:
         return result.scalar_one_or_none()
     
     async def get_image_by_device_and_image(
-    self,
-    *,
-    device_id: UUID,
-    image_id: UUID,
-    ) -> Image | None:
-        """
-        What:
-            Fetch image only if BOTH device_id and image_id match.
-        Why:
-            Ensures strict ownership validation.
-        """
-
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+    ) -> dict | None:
         result = await self.db.execute(
             select(Image).where(
                 Image.image_id == image_id,
@@ -120,22 +111,48 @@ class ImageService:
             )
         )
 
-        return result.scalar_one_or_none()
-    
-    async def get_images_by_device(self, device_id: UUID) -> list[Image]:
+        image = result.scalar_one_or_none()
+        if image is None:
+            return None
+        image_url = self.storage.generate_presigned_get_url(
+            s3_key=image.s3_key,
+        )
+        return {
+            "image": image,
+            "image_url": image_url,
+        }
+
+    async def get_images_by_device(self, device_id: UUID) -> list[dict]:
         result = await self.db.execute(
             select(Image)
             .where(Image.device_id == device_id)
             .order_by(desc(Image.created_at))
         )
-        return list(result.scalars().all())
+        images = result.scalars().all()
+        return [
+            {
+                "image": image,
+                "image_url": self.storage.generate_presigned_get_url(
+                    s3_key=image.s3_key,
+                ),
+            }
+            for image in images
+        ]
 
-
-    async def get_latest_image_by_device(self, device_id: UUID) -> Image | None:
+    async def get_latest_image_by_device(self, device_id: UUID) -> dict | None:
         result = await self.db.execute(
             select(Image)
             .where(Image.device_id == device_id)
             .order_by(desc(Image.created_at))
             .limit(1)
         )
-        return result.scalar_one_or_none()
+        image = result.scalar_one_or_none()
+        if image is None:
+            return None
+        image_url = self.storage.generate_presigned_get_url(
+            s3_key=image.s3_key,
+        )
+        return {
+            "image": image,
+            "image_url": image_url,
+        }

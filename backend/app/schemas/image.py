@@ -16,6 +16,7 @@ class ImagePredictionResponse(BaseModel):
     error_message: str | None = None
     created_at: datetime
     updated_at: datetime
+    image_url: str | None = None
 
 class ImageHistoryResponse(BaseModel):
     images: list[ImagePredictionResponse]

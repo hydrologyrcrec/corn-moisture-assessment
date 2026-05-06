@@ -7,6 +7,7 @@ from app.db.session import async_session
 from app.models.image import Image
 from app.services.storage_service import StorageService
 from app.services.ml_model_service import predict_moisture
+from app.db.session import engine
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def predict_image_task(image_id: str) -> None:
     """
     logger.info("Prediction task received", extra={"image_id": image_id})
     try:
-        asyncio.run(_predict_image_async(UUID(image_id)))
+        asyncio.run(_run_prediction_task(UUID(image_id)))
     except Exception:
         logger.exception("Prediction task execution failed", extra={"image_id": image_id})
         raise
@@ -85,3 +86,9 @@ async def _predict_image_async(image_id: UUID) -> None:
                     "status": image.status,
                 },
             )
+
+async def _run_prediction_task(image_id: UUID) -> None:
+    try:
+        await _predict_image_async(image_id)
+    finally:
+        await engine.dispose()

@@ -67,3 +67,18 @@ class StorageService:
             extra={"s3_key": s3_key, "bucket": self.bucket},
         )
         return file_bytes
+    
+    def generate_presigned_get_url(
+    self,
+    *,
+    s3_key: str,
+    expires_in: int = 3600,
+) -> str:
+        return self.client.generate_presigned_url(
+            ClientMethod="get_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": s3_key,
+            },
+            ExpiresIn=expires_in,
+        )
