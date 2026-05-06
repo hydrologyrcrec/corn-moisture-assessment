@@ -1,10 +1,10 @@
 import uuid
 from uuid import UUID
 from fastapi import UploadFile
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.image import Image
 from app.services.storage_service import StorageService
+from sqlalchemy import select, desc
 
 class ImageService:
     """
@@ -84,4 +84,22 @@ class ImageService:
             )
         )
 
+        return result.scalar_one_or_none()
+    
+    async def get_images_by_device(self, device_id: UUID) -> list[Image]:
+        result = await self.db.execute(
+            select(Image)
+            .where(Image.device_id == device_id)
+            .order_by(desc(Image.created_at))
+        )
+        return list(result.scalars().all())
+
+
+    async def get_latest_image_by_device(self, device_id: UUID) -> Image | None:
+        result = await self.db.execute(
+            select(Image)
+            .where(Image.device_id == device_id)
+            .order_by(desc(Image.created_at))
+            .limit(1)
+        )
         return result.scalar_one_or_none()

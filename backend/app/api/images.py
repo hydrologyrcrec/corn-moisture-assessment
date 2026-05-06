@@ -2,13 +2,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
-from app.schemas.image import ImagePredictionResponse, ImageUploadResponse
+from app.schemas.image import ImagePredictionResponse, ImageUploadResponse, ImageHistoryResponse
 from app.services.image_service import ImageService
 from app.tasks.image_tasks import predict_image_task
 
-router = APIRouter(prefix="/images", tags=["Images"])
+router = APIRouter(prefix="", tags=["Images"])
 
-@router.post("/upload", response_model=ImageUploadResponse)
+@router.post("/images/upload", response_model=ImageUploadResponse)
 async def upload_image(
     device_id: UUID = Form(...),
     image_file: UploadFile = File(...),
@@ -64,6 +64,73 @@ async def get_image_prediction(
             status_code=404,
             detail="Image not found for this device.",
         )
+    return ImagePredictionResponse(
+        image_id=image.image_id,
+        device_id=image.device_id,
+        status=image.status,
+        prediction=image.prediction,
+        error_message=image.error_message,
+        created_at=image.created_at,
+        updated_at=image.updated_at,
+    )
+
+@router.get(
+    "/predictions/history/devices/{device_id}",
+    response_model=ImageHistoryResponse,
+)
+async def get_image_history(
+    device_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    What:
+        Fetch all image prediction records for a device.
+    Why:
+        Lets frontend show prediction history for that device.
+    """
+
+    service = ImageService(db)
+    images = await service.get_images_by_device(device_id=device_id)
+
+    return ImageHistoryResponse(
+        images=[
+            ImagePredictionResponse(
+                image_id=image.image_id,
+                device_id=image.device_id,
+                status=image.status,
+                prediction=image.prediction,
+                error_message=image.error_message,
+                created_at=image.created_at,
+                updated_at=image.updated_at,
+            )
+            for image in images
+        ]
+    )
+
+@router.get(
+    "/predictions/devices/{device_id}",
+    response_model=ImagePredictionResponse,
+)
+async def get_latest_image_result(
+    device_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    What:
+        Fetch the most recent image prediction record for a device.
+    Why:
+        Lets frontend quickly show the latest uploaded image result.
+    """
+
+    service = ImageService(db)
+    image = await service.get_latest_image_by_device(device_id=device_id)
+
+    if image is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No image records found for this device.",
+        )
+
     return ImagePredictionResponse(
         image_id=image.image_id,
         device_id=image.device_id,
