@@ -1,5 +1,8 @@
+import logging
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 from app.core.config import settings
+logger = logging.getLogger(__name__)
 
 class StorageService:
     """
@@ -20,16 +23,47 @@ class StorageService:
         self.bucket = settings.S3_BUCKET_NAME
 
     def upload_bytes(self, *, file_bytes: bytes, s3_key: str, content_type: str) -> None:
-        self.client.put_object(
-            Bucket=self.bucket,
-            Key=s3_key,
-            Body=file_bytes,
-            ContentType=content_type,
+        logger.info(
+            "S3 upload started",
+            extra={"s3_key": s3_key, "bucket": self.bucket, "content_type": content_type},
+        )
+        try:
+            self.client.put_object(
+                Bucket=self.bucket,
+                Key=s3_key,
+                Body=file_bytes,
+                ContentType=content_type,
+            )
+        except (BotoCoreError, ClientError):
+            logger.exception(
+                "S3 upload failed",
+                extra={"s3_key": s3_key, "bucket": self.bucket},
+            )
+            raise
+        logger.info(
+            "S3 upload completed",
+            extra={"s3_key": s3_key, "bucket": self.bucket},
         )
 
     def download_bytes(self, *, s3_key: str) -> bytes:
-        response = self.client.get_object(
-            Bucket=self.bucket,
-            Key=s3_key,
+        logger.info(
+            "S3 download started",
+            extra={"s3_key": s3_key, "bucket": self.bucket},
         )
-        return response["Body"].read()
+        try:
+            response = self.client.get_object(
+                Bucket=self.bucket,
+                Key=s3_key,
+            )
+            file_bytes = response["Body"].read()
+        except (BotoCoreError, ClientError):
+            logger.exception(
+                "S3 download failed",
+                extra={"s3_key": s3_key, "bucket": self.bucket},
+            )
+            raise
+        logger.info(
+            "S3 download completed",
+            extra={"s3_key": s3_key, "bucket": self.bucket},
+        )
+        return file_bytes

@@ -1,6 +1,8 @@
+import logging
 from io import BytesIO
 from pathlib import Path
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 from PIL import Image as PILImage
 import torch
 import torch.nn as nn
@@ -20,16 +22,33 @@ val_test_transform = transforms.Compose([
                          std=[0.229, 0.224, 0.225]),
 ])
 _model = None
+logger = logging.getLogger(__name__)
 
 def download_model_if_missing() -> None:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     if MODEL_PATH.exists():
+        logger.debug("Model file already present", extra={"model_path": str(MODEL_PATH)})
         return
-    s3 = boto3.client("s3")
-    s3.download_file(
-        S3_BUCKET_NAME,
-        MODEL_S3_KEY,
-        str(MODEL_PATH),
+    logger.info(
+        "Model download started",
+        extra={"model_path": str(MODEL_PATH), "s3_key": MODEL_S3_KEY},
+    )
+    try:
+        s3 = boto3.client("s3")
+        s3.download_file(
+            S3_BUCKET_NAME,
+            MODEL_S3_KEY,
+            str(MODEL_PATH),
+        )
+    except (BotoCoreError, ClientError):
+        logger.exception(
+            "Model download failed",
+            extra={"model_path": str(MODEL_PATH), "s3_key": MODEL_S3_KEY},
+        )
+        raise
+    logger.info(
+        "Model download completed",
+        extra={"model_path": str(MODEL_PATH), "s3_key": MODEL_S3_KEY},
     )
 
 def build_model():
@@ -45,18 +64,37 @@ def get_model():
     global _model
     if _model is not None:
         return _model
-    download_model_if_missing()
-    model = build_model().to(DEVICE)
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=DEVICE))
-    model.eval()
-    _model = model
+    logger.info(
+        "Model load started",
+        extra={"model_path": str(MODEL_PATH), "device": str(DEVICE)},
+    )
+    try:
+        download_model_if_missing()
+        model = build_model().to(DEVICE)
+        model.load_state_dict(torch.load(MODEL_PATH, map_location=DEVICE))
+        model.eval()
+        _model = model
+    except Exception:
+        logger.exception(
+            "Model load failed",
+            extra={"model_path": str(MODEL_PATH), "device": str(DEVICE)},
+        )
+        raise
+    logger.info(
+        "Model load completed",
+        extra={"model_path": str(MODEL_PATH), "device": str(DEVICE)},
+    )
     return _model
 
 def predict_moisture(image_bytes: bytes) -> float:
     model = get_model()
-    img = PILImage.open(BytesIO(image_bytes)).convert("RGB")
-    img = val_test_transform(img)
-    img = img.unsqueeze(0).to(DEVICE)
-    with torch.no_grad():
-        pred = model(img).squeeze(1).cpu().numpy()[0]
+    try:
+        img = PILImage.open(BytesIO(image_bytes)).convert("RGB")
+        img = val_test_transform(img)
+        img = img.unsqueeze(0).to(DEVICE)
+        with torch.no_grad():
+            pred = model(img).squeeze(1).cpu().numpy()[0]
+    except Exception:
+        logger.exception("Model prediction failed")
+        raise
     return float(pred)

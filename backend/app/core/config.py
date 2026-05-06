@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     APP_NAME: str = "Corn Moisture Assessment API"
     API_PREFIX: str = "/api"
+    LOG_LEVEL: str = "INFO"
     DATABASE_URL: str
     DB_ECHO: bool = False
     # Redis is used by Celery as the message queue.

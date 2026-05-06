@@ -1,3 +1,4 @@
+import logging
 import uuid
 from uuid import UUID
 from fastapi import UploadFile
@@ -5,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.image import Image
 from app.services.storage_service import StorageService
 from sqlalchemy import select, desc
+logger = logging.getLogger(__name__)
 
 class ImageService:
     """
@@ -40,11 +42,22 @@ class ImageService:
 
         file_bytes = await image_file.read()
 
-        self.storage.upload_bytes(
-            file_bytes=file_bytes,
-            s3_key=s3_key,
-            content_type=image_file.content_type,
-        )
+        try:
+            self.storage.upload_bytes(
+                file_bytes=file_bytes,
+                s3_key=s3_key,
+                content_type=image_file.content_type,
+            )
+        except Exception:
+            logger.exception(
+                "Image upload to storage failed",
+                extra={
+                    "image_id": str(image_id),
+                    "device_id": str(device_id),
+                    "s3_key": s3_key,
+                },
+            )
+            raise
 
         image = Image(
             image_id=image_id,
@@ -54,8 +67,31 @@ class ImageService:
         )
 
         self.db.add(image)
-        await self.db.commit()
-        await self.db.refresh(image)
+        try:
+            await self.db.commit()
+            await self.db.refresh(image)
+        except Exception:
+            await self.db.rollback()
+            logger.exception(
+                "Image upload job creation failed",
+                extra={
+                    "image_id": str(image_id),
+                    "device_id": str(device_id),
+                    "s3_key": s3_key,
+                    "status": "queued",
+                },
+            )
+            raise
+
+        logger.info(
+            "Image upload job created",
+            extra={
+                "image_id": str(image.image_id),
+                "device_id": str(image.device_id),
+                "s3_key": image.s3_key,
+                "status": image.status,
+            },
+        )
         return image
 
     async def get_image(self, *, image_id: UUID) -> Image | None:

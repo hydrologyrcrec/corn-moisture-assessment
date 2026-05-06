@@ -1,8 +1,9 @@
+import logging
 from celery import Celery
-
 from app.core.config import settings
-
-
+from app.core.logging_config import configure_logging
+configure_logging(settings.LOG_LEVEL)
+logger = logging.getLogger(__name__)
 celery_app = Celery(
     "corn_moisture_worker",
     broker=settings.REDIS_URL,
@@ -28,3 +29,5 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
 )
+
+logger.info("Celery application configured", extra={"broker": "redis", "backend": "redis"})

@@ -1,17 +1,25 @@
+import logging
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from app.api.registration import router as devices_router
 from app.api.images import router as images_router
 from app.core.config import settings
+from app.core.logging_config import configure_logging
 from app.db.init_db import init_db
+
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    configure_logging(settings.LOG_LEVEL)
+    logger.info("Application startup initiated", extra={"app_name": settings.APP_NAME})
     await init_db()
-    yield
+    logger.info("Application startup completed", extra={"app_name": settings.APP_NAME})
+    try:
+        yield
+    finally:
+        logger.info("Application shutdown completed", extra={"app_name": settings.APP_NAME})
 
 app = FastAPI(
     title=settings.APP_NAME,

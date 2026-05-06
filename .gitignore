@@ -81,3 +81,4 @@ terraform.rc
 # python
 *pycache*
 venv
+ml_models/

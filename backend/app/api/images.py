@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,6 +8,7 @@ from app.services.image_service import ImageService
 from app.tasks.image_tasks import predict_image_task
 
 router = APIRouter(prefix="", tags=["Images"])
+logger = logging.getLogger(__name__)
 
 @router.post("/images/upload", response_model=ImageUploadResponse)
 async def upload_image(
@@ -23,14 +25,41 @@ async def upload_image(
     """
 
     service = ImageService(db)
+    logger.info(
+        "Image upload request received",
+        extra={"device_id": str(device_id), "filename": image_file.filename},
+    )
     try:
         image = await service.create_image_job(
             device_id=device_id,
             image_file=image_file,
         )
     except ValueError as exc:
+        logger.warning(
+            "Image upload rejected",
+            extra={"device_id": str(device_id), "content_type": image_file.content_type},
+        )
         raise HTTPException(status_code=400, detail=str(exc))
-    predict_image_task.delay(str(image.image_id))
+    try:
+        predict_image_task.delay(str(image.image_id))
+    except Exception:
+        logger.exception(
+            "Prediction task enqueue failed",
+            extra={
+                "image_id": str(image.image_id),
+                "device_id": str(image.device_id),
+                "status": image.status,
+            },
+        )
+        raise HTTPException(status_code=500, detail="Failed to queue prediction task.")
+    logger.info(
+        "Prediction task enqueued",
+        extra={
+            "image_id": str(image.image_id),
+            "device_id": str(image.device_id),
+            "status": image.status,
+        },
+    )
     return ImageUploadResponse(
         image_id=image.image_id,
         device_id=image.device_id,
@@ -55,6 +84,10 @@ async def get_image_prediction(
     """
 
     service = ImageService(db)
+    logger.info(
+        "Prediction lookup request received",
+        extra={"image_id": str(image_id), "device_id": str(device_id)},
+    )
     image = await service.get_image_by_device_and_image(
         device_id=device_id,
         image_id=image_id,
@@ -90,6 +123,10 @@ async def get_image_history(
     """
 
     service = ImageService(db)
+    logger.info(
+        "Prediction history request received",
+        extra={"device_id": str(device_id)},
+    )
     images = await service.get_images_by_device(device_id=device_id)
 
     return ImageHistoryResponse(
@@ -123,6 +160,10 @@ async def get_latest_image_result(
     """
 
     service = ImageService(db)
+    logger.info(
+        "Latest prediction request received",
+        extra={"device_id": str(device_id)},
+    )
     image = await service.get_latest_image_by_device(device_id=device_id)
 
     if image is None:
