@@ -1,0 +1,75 @@
+from uuid import UUID
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.session import get_db
+from app.schemas.image import ImagePredictionResponse, ImageUploadResponse
+from app.services.image_service import ImageService
+from app.tasks.image_tasks import predict_image_task
+
+router = APIRouter(prefix="/images", tags=["Images"])
+
+@router.post("/upload", response_model=ImageUploadResponse)
+async def upload_image(
+    device_id: UUID = Form(...),
+    image_file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    What:
+        Receives image from frontend, stores it, creates DB row,
+        and queues background prediction.
+    Why:
+        The frontend should not wait for ML prediction to finish.
+    """
+
+    service = ImageService(db)
+    try:
+        image = await service.create_image_job(
+            device_id=device_id,
+            image_file=image_file,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    predict_image_task.delay(str(image.image_id))
+    return ImageUploadResponse(
+        image_id=image.image_id,
+        device_id=image.device_id,
+        status=image.status,
+    )
+
+@router.get(
+    "/predictions/devices/{device_id}/images/{image_id}",
+    response_model=ImagePredictionResponse,
+)
+async def get_image_prediction(
+    device_id: UUID,
+    image_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    What:
+        Fetch prediction using BOTH device_id and image_id.
+    Why:
+        Prevents accessing images that don't belong to the device.
+        Adds an extra layer of validation/security.
+    """
+
+    service = ImageService(db)
+    image = await service.get_image_by_device_and_image(
+        device_id=device_id,
+        image_id=image_id,
+    )
+    if image is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Image not found for this device.",
+        )
+    return ImagePredictionResponse(
+        image_id=image.image_id,
+        device_id=image.device_id,
+        status=image.status,
+        prediction=image.prediction,
+        error_message=image.error_message,
+        created_at=image.created_at,
+        updated_at=image.updated_at,
+    )

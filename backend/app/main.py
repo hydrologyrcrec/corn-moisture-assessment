@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.registration import router as devices_router
+from app.api.images import router as images_router
 from app.core.config import settings
 from app.db.init_db import init_db
 
@@ -28,3 +29,4 @@ app.add_middleware(
 )
 
 app.include_router(devices_router, prefix=settings.API_PREFIX)
+app.include_router(images_router, prefix=settings.API_PREFIX)

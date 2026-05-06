@@ -8,9 +8,9 @@ from app.schemas.device import (
 )
 from app.services.device_service import registration_check
 
-router = APIRouter()
+router = APIRouter(prefix="/registration", tags=["Registration"])
 
-@router.post("/registration", response_model=DeviceBootstrapResponse)
+@router.post("", response_model=DeviceBootstrapResponse)
 async def registration_check_endpoint(
     payload: DeviceBootstrapRequest,
     db: AsyncSession = Depends(get_db),

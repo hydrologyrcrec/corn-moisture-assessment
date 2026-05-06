@@ -1,6 +1,7 @@
 from app.db.base import Base
 from app.db.session import engine
-from app.models.device import Device  # noqa: F401
+from app.models.device import Device
+from app.models.image import Image
 
 async def init_db() -> None:
     async with engine.begin() as conn:

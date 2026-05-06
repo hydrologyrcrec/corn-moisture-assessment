@@ -47,6 +47,8 @@ app-example
 *.tfstate
 *.tfstate.*
 crash.log
+crash.*.log
+.terraform.tfstate.lock.info
 
 # Sensitive variables
 *.tfvars
