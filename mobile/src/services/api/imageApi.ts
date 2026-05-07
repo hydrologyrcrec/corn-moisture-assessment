@@ -39,3 +39,28 @@ export async function fetchPredictionHistory(): Promise<ImagePrediction[]> {
     const data: ImageHistoryResponse = await response.json();
     return data.images;
 }
+
+export async function uploadImageForPrediction(photoUri: string) {
+    const deviceId = await getStoredDeviceId();
+
+    if (!deviceId) {
+        throw new Error("Device ID not found.");
+    }
+
+    const formData = new FormData();
+    formData.append("device_id", deviceId);
+    formData.append("image_file", {
+        uri: photoUri,
+        name: `corn-image-${Date.now()}.jpg`,
+        type: "image/jpeg",
+    } as any);
+    const response = await fetch(`${API_BASE_URL}/images/upload`, {
+        method: "POST",
+        body: formData,
+    });
+    if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Image upload failed.");
+    }
+    return response.json();
+}

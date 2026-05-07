@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy import select
 from app.core.celery_app import celery_app
 from app.db.session import async_session
+from app.models.device import Device
 from app.models.image import Image
 from app.services.storage_service import StorageService
 from app.services.ml_model_service import predict_moisture
