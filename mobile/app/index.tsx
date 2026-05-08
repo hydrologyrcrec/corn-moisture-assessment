@@ -1,35 +1,22 @@
 import { ActivityIndicator, Button, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import AnimatedSplash from "@/src/components/ui/AnimatedSplash";
 import { useAppBootstrap } from "@/src/hooks/useAppBootstrap";
 import CameraPermissionGate from "@/src/components/ui/camera/CameraPermissionGate";
+import InfoScreenContent from "@/src/components/InfoScreenContent";
 import React, { useEffect } from "react";
 
-let hasShownStartupFlow = false;
+// let hasShownStartupFlow = false;
 
 export default function Index() {
-  const { stage, cameraPermission, deviceId, error, runBootstrap } =
+  const { stage, cameraPermission, error, runBootstrap } =
     useAppBootstrap();
 
   useEffect(() => {
-    if (stage === "splash" && hasShownStartupFlow) {
+    if (stage === "splash") {
       runBootstrap();
     }
   }, [stage, runBootstrap]);
 
-  // 1. Splash screen
-  if (stage === "splash" && !hasShownStartupFlow) {
-    return (
-      <AnimatedSplash
-        onComplete={() => {
-          hasShownStartupFlow = true;
-          runBootstrap();
-        }}
-      />
-    );
-  }
-
-  // 2. Bootstrapping (loading)
+  // 1. Bootstrapping (loading)
   if (stage === "bootstrapping") {
     return (
       <View style={styles.center}>
@@ -39,7 +26,7 @@ export default function Index() {
     );
   }
 
-  // 3. Error state
+  // 2. Error state
   if (stage === "error") {
     return (
       <View style={styles.center}>
@@ -50,23 +37,15 @@ export default function Index() {
     );
   }
 
-  // 4. Camera permission gate
+  // 3. Camera permission gate
   if (cameraPermission !== "granted") {
     return <CameraPermissionGate permission={cameraPermission} />;
   }
 
-  // 5. MAIN APP UI (your original layout)
+  // 4. MAIN APP UI (your original layout)
   return (
     <View style={styles.screen}>
-      <View style={styles.body}>
-        <Text style={styles.title}>Corn Moisture Assessment</Text>
-        <Text style={styles.text}>Device ID: {deviceId}</Text>
-  
-        <Button
-          title="Go to Capture"
-          onPress={() => router.push("/capture")}
-        />
-      </View>
+      <InfoScreenContent />
     </View>
   );
 }

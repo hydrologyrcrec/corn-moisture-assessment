@@ -61,7 +61,7 @@ export default function PredictionResultCard({ item }: Props) {
                 </Text>
 
                 <Text style={{ marginTop: 4, fontSize: 14, fontWeight: "700" }}>
-                    Prediction: {formatPrediction(item.prediction)}
+                    Moisture: {formatPrediction(item.prediction)}
                 </Text>
             </View>
         </View>

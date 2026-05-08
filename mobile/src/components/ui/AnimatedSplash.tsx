@@ -1,56 +1,22 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, Image, StyleSheet, View } from "react-native";
-import { APP_CONSTANTS } from "@/constants/AppConstants";
+import { useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-type Props = {
+export default function AnimatedSplash({
+  onComplete,
+}: {
   onComplete: () => void;
-};
-
-export default function AnimatedSplash({ onComplete }: Props) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.9)).current;
-
+}) {
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(scale, {
-          toValue: 1.05,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scale, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-
-    const timer = setTimeout(() => {
+    const timeout = setTimeout(() => {
       onComplete();
-    }, APP_CONSTANTS.SPLASH.DURATION_MS);
+    }, 2000);
 
-    return () => clearTimeout(timer);
-  }, [opacity, scale, onComplete]);
+    return () => clearTimeout(timeout);
+  }, [onComplete]);
 
   return (
     <View style={styles.container}>
-      <Animated.Image
-        source={require("@/assets/images/corn.png")}
-        style={[
-          styles.logo,
-          {
-            opacity,
-            transform: [{ scale }],
-          },
-        ]}
-        resizeMode="contain"
-      />
+      <Text style={styles.title}>Corn MoistureIQ</Text>
     </View>
   );
 }
@@ -58,12 +24,14 @@ export default function AnimatedSplash({ onComplete }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "yellow",
     alignItems: "center",
     justifyContent: "center",
   },
-  logo: {
-    width: 180,
-    height: 180,
+  title: {
+    fontSize: 34,
+    fontWeight: "800",
+    color: "black",
+    letterSpacing: 0.5,
   },
 });

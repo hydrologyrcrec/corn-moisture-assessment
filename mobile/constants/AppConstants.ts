@@ -1,5 +1,5 @@
 export const AppInfo = {
-    name: "Corn Moisture Assessment",
+    name: "Corn MoistureIQ ",
     version: "1.0.0",
     description: "Mositure Assessment of Corn Kernel and Grain via Advanced Deep Learning Models",
 }

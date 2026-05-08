@@ -1,33 +1,37 @@
 {
   "expo": {
-    "name": "corn-moisture-assessment",
-    "slug": "corn-moisture-assessment",
+    "name": "Corn MoistureIQ",
+    "slug": "Corn MoistureIQ",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/corn.png",
+    "icon": "",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "NSCameraUsageDescription": "This app uses the camera to capture corn ear images for moisture prediction.",
+      "NSPhotoLibraryUsageDescription": "This app uses your photo library so you can select corn ear images for moisture prediction.",
+      "NSPhotoLibraryAddUsageDescription": "This app may save captured corn ear images to your photo library.",
+      "bundleIdentifier": "com.anonymous.CornMoistureIQ"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.CornMoistureIQ"
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/corn.png"
+      "favicon": ""
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",

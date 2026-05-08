@@ -82,3 +82,6 @@ terraform.rc
 *pycache*
 venv
 ml_models/
+
+android/
+ios/
