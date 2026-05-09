@@ -17,3 +17,10 @@ output "rds_security_group_id" {
 output "db_subnet_group_name" {
   value = aws_db_subnet_group.this.name
 }
+
+output "private_subnet_ids" {
+  value = [
+    aws_subnet.db_a.id,
+    aws_subnet.db_b.id
+  ]
+}
