@@ -1,0 +1,19 @@
+services:
+  api:
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  celery:
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+
+  redis:
+    image: redis:7
+    container_name: corn-redis
+    ports:
+      - "6379:6379"

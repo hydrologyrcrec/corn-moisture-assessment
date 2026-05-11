@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    container_name: corn-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+
+  celery:
+    build: .
+    container_name: corn-celery
+    command: celery -A app.core.celery_app.celery_app worker --loglevel=info --pool=solo
+    env_file:
+      - .env

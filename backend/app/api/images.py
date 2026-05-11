@@ -171,7 +171,6 @@ async def get_latest_image_result(
         extra={"device_id": str(device_id)},
     )
     image_data = await service.get_latest_image_by_device(device_id=device_id)
-    print("image_data", image_data)
 
     if image_data is None:
         raise HTTPException(
