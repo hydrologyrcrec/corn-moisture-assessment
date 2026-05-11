@@ -85,7 +85,7 @@ export default function CameraScreen() {
           setHasCameraPermission(cameraPermission.granted);
         }
 
-        const mediaPermission = await MediaLibrary.getPermissionsAsync();
+        const mediaPermission = await MediaLibrary.getPermissionsAsync(false, ["photo"]);
 
         if (!mediaPermission.granted && mediaPermission.canAskAgain) {
           const requested = await MediaLibrary.requestPermissionsAsync();

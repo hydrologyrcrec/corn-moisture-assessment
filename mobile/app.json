@@ -32,6 +32,7 @@
       [
         "expo-splash-screen",
         {
+          "image": "./assets/images/corn.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",

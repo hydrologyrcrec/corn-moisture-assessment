@@ -24,7 +24,7 @@ export default function CameraViewComponent() {
       const { status } = await Camera.requestCameraPermissionsAsync();
       setHasPermission(status === "granted");
 
-      const mediaStatus = await MediaLibrary.requestPermissionsAsync();
+      const mediaStatus = await MediaLibrary.requestPermissionsAsync(false, ["photo"]);
       const granted = mediaStatus.status === "granted";
       setHasMediaPermission(granted);
 
