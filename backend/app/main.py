@@ -2,8 +2,9 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.registration import router as devices_router
 from app.api.images import router as images_router
+from app.api.predictions import router as predictions_router
+from app.api.registration import router as devices_router
 from app.core.config import settings
 from app.core.logging_config import configure_logging
 from app.db.init_db import init_db
@@ -28,13 +29,12 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "*"  # tighten this in production
-    ],
+    allow_origins=["*"],  # tighten this in production
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
 app.include_router(devices_router, prefix=settings.API_PREFIX)
 app.include_router(images_router, prefix=settings.API_PREFIX)
+app.include_router(predictions_router, prefix=settings.API_PREFIX)

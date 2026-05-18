@@ -3,190 +3,157 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
-from app.schemas.image import ImagePredictionResponse, ImageUploadResponse, ImageHistoryResponse
+from app.schemas.image import (
+    DeleteResponse,
+    DeviceImagesDeleteRequest,
+    ImageDescriptionCreateRequest,
+    ImageDescriptionEditRequest,
+    ImageIdentityRequest,
+    ImageMutationResponse,
+    ImageUploadResponse,
+)
 from app.services.image_service import ImageService
 from app.tasks.image_tasks import predict_image_task
 
-router = APIRouter(prefix="", tags=["Images"])
+router = APIRouter(prefix="/images", tags=["Images"])
 logger = logging.getLogger(__name__)
 
-@router.post("/images/upload", response_model=ImageUploadResponse)
+@router.post("/upload", response_model=ImageUploadResponse)
 async def upload_image(
     device_id: UUID = Form(...),
     image_file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    What:
-        Receives image from frontend, stores it, creates DB row,
-        and queues background prediction.
-    Why:
-        The frontend should not wait for ML prediction to finish.
-    """
-
     service = ImageService(db)
-    logger.info(
-        "Image upload request received",
-        extra={"device_id": str(device_id), "file_name": image_file.filename},
-    )
+
     try:
         image = await service.create_image_job(
             device_id=device_id,
             image_file=image_file,
         )
     except ValueError as exc:
-        logger.warning(
-            "Image upload rejected",
-            extra={"device_id": str(device_id), "content_type": image_file.content_type},
-        )
         raise HTTPException(status_code=400, detail=str(exc))
+
     try:
         predict_image_task.delay(str(image.image_id))
     except Exception:
-        logger.exception(
-            "Prediction task enqueue failed",
-            extra={
-                "image_id": str(image.image_id),
-                "device_id": str(image.device_id),
-                "status": image.status,
-            },
-        )
+        logger.exception("Prediction task enqueue failed")
         raise HTTPException(status_code=500, detail="Failed to queue prediction task.")
-    logger.info(
-        "Prediction task enqueued",
-        extra={
-            "image_id": str(image.image_id),
-            "device_id": str(image.device_id),
-            "status": image.status,
-        },
-    )
+
     return ImageUploadResponse(
         image_id=image.image_id,
         device_id=image.device_id,
         status=image.status,
     )
 
-@router.get(
-    "/predictions/devices/{device_id}/images/{image_id}",
-    response_model=ImagePredictionResponse,
-)
-async def get_image_prediction(
-    device_id: UUID,
-    image_id: UUID,
+
+@router.post("/add-description", response_model=ImageMutationResponse)
+async def add_image_description(
+    payload: ImageDescriptionCreateRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    What:
-        Fetch prediction using BOTH device_id and image_id.
-    Why:
-        Prevents accessing images that don't belong to the device.
-        Adds an extra layer of validation/security.
-    """
-
     service = ImageService(db)
-    logger.info(
-        "Prediction lookup request received",
-        extra={"image_id": str(image_id), "device_id": str(device_id)},
-    )
-    image_data = await service.get_image_by_device_and_image(
-        device_id=device_id,
-        image_id=image_id,
-    )
-    if image_data is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Image not found for this device.",
+
+    try:
+        image = await service.add_description(
+            device_id=payload.device_id,
+            image_id=payload.image_id,
+            image_desc=payload.image_desc,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
-    image = image_data["image"]
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found for this device.")
 
-    return ImagePredictionResponse(
+    return ImageMutationResponse(
         image_id=image.image_id,
         device_id=image.device_id,
-        status=image.status,
-        prediction=image.prediction,
-        error_message=image.error_message,
-        created_at=image.created_at,
-        updated_at=image.updated_at,
-        image_url=image_data["image_url"],
+        image_desc=image.image_desc,
+        message="Description added successfully.",
     )
 
-@router.get(
-    "/predictions/history/devices/{device_id}",
-    response_model=ImageHistoryResponse,
-)
-async def get_image_history(
-    device_id: UUID,
+
+@router.patch("/edit-description", response_model=ImageMutationResponse)
+async def edit_image_description(
+    payload: ImageDescriptionEditRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    What:
-        Fetch all image prediction records for a device.
-    Why:
-        Lets frontend show prediction history for that device.
-    """
-
     service = ImageService(db)
-    logger.info(
-        "Prediction history request received",
-        extra={"device_id": str(device_id)},
-    )
-    images = await service.get_images_by_device(device_id=device_id)
-    print("images", images)
 
-    return ImageHistoryResponse(
-        images=[
-            ImagePredictionResponse(
-                image_id=image_data["image"].image_id,
-                device_id=image_data["image"].device_id,
-                status=image_data["image"].status,
-                prediction=image_data["image"].prediction,
-                error_message=image_data["image"].error_message,
-                created_at=image_data["image"].created_at,
-                updated_at=image_data["image"].updated_at,
-                image_url=image_data["image_url"],
-            )
-            for image_data in images
-        ]
+    image = await service.edit_description(
+        device_id=payload.device_id,
+        image_id=payload.image_id,
+        new_description=payload.new_description,
     )
 
-@router.get(
-    "/predictions/devices/{device_id}",
-    response_model=ImagePredictionResponse,
-)
-async def get_latest_image_result(
-    device_id: UUID,
-    db: AsyncSession = Depends(get_db),
-):
-    """
-    What:
-        Fetch the most recent image prediction record for a device.
-    Why:
-        Lets frontend quickly show the latest uploaded image result.
-    """
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found for this device.")
 
-    service = ImageService(db)
-    logger.info(
-        "Latest prediction request received",
-        extra={"device_id": str(device_id)},
-    )
-    image_data = await service.get_latest_image_by_device(device_id=device_id)
-
-    if image_data is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No image records found for this device.",
-        )
-
-    image = image_data["image"]
-
-    return ImagePredictionResponse(
+    return ImageMutationResponse(
         image_id=image.image_id,
         device_id=image.device_id,
-        status=image.status,
-        prediction=image.prediction,
-        error_message=image.error_message,
-        created_at=image.created_at,
-        updated_at=image.updated_at,
-        image_url=image_data["image_url"],
+        image_desc=image.image_desc,
+        message="Description updated successfully.",
+    )
+
+
+@router.delete("/del-description", response_model=ImageMutationResponse)
+async def delete_image_description(
+    payload: ImageIdentityRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    service = ImageService(db)
+
+    image = await service.delete_description(
+        device_id=payload.device_id,
+        image_id=payload.image_id,
+    )
+
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found for this device.")
+
+    return ImageMutationResponse(
+        image_id=image.image_id,
+        device_id=image.device_id,
+        image_desc=image.image_desc,
+        message="Description deleted successfully.",
+    )
+
+
+@router.delete("/delete", response_model=DeleteResponse)
+async def delete_image(
+    payload: ImageIdentityRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    service = ImageService(db)
+
+    deleted_count = await service.delete_image(
+        device_id=payload.device_id,
+        image_id=payload.image_id,
+    )
+
+    if deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Image not found for this device.")
+
+    return DeleteResponse(
+        deleted_count=deleted_count,
+        message="Image deleted successfully.",
+    )
+
+
+@router.delete("/delete-all", response_model=DeleteResponse)
+async def delete_all_images(
+    payload: DeviceImagesDeleteRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    service = ImageService(db)
+
+    deleted_count = await service.delete_all_images_by_device(
+        device_id=payload.device_id,
+    )
+
+    return DeleteResponse(
+        deleted_count=deleted_count,
+        message="Image history deleted successfully.",
     )

@@ -2,7 +2,7 @@ import logging
 import uuid
 from uuid import UUID
 from fastapi import UploadFile
-from sqlalchemy import desc, select
+from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.image import Image
 from app.services.storage_service import StorageService
@@ -10,10 +10,8 @@ logger = logging.getLogger(__name__)
 
 class ImageService:
     """
-    What:
-        Coordinates image DB creation, S3 upload, DB reads, and image URL generation.
-    Why:
-        The API route should stay thin. Business logic belongs in services.
+    Handles image upload jobs, reads, descriptions, and deletes.
+    API routes should stay thin.
     """
 
     ALLOWED_CONTENT_TYPES = {
@@ -40,56 +38,30 @@ class ImageService:
 
         file_bytes = await image_file.read()
 
-        try:
-            self.storage.upload_bytes(
-                file_bytes=file_bytes,
-                s3_key=s3_key,
-                content_type=image_file.content_type,
-            )
-        except Exception:
-            logger.exception(
-                "Image upload to storage failed",
-                extra={
-                    "image_id": str(image_id),
-                    "device_id": str(device_id),
-                    "s3_key": s3_key,
-                },
-            )
-            raise
+        self.storage.upload_bytes(
+            file_bytes=file_bytes,
+            s3_key=s3_key,
+            content_type=image_file.content_type,
+        )
 
         image = Image(
             image_id=image_id,
             device_id=device_id,
             s3_key=s3_key,
             status="queued",
+            image_desc="",
         )
 
         self.db.add(image)
+
         try:
             await self.db.commit()
             await self.db.refresh(image)
         except Exception:
             await self.db.rollback()
-            logger.exception(
-                "Image upload job creation failed",
-                extra={
-                    "image_id": str(image_id),
-                    "device_id": str(device_id),
-                    "s3_key": s3_key,
-                    "status": "queued",
-                },
-            )
+            logger.exception("Image upload job creation failed")
             raise
 
-        logger.info(
-            "Image upload job created",
-            extra={
-                "image_id": str(image.image_id),
-                "device_id": str(image.device_id),
-                "s3_key": image.s3_key,
-                "status": image.status,
-            },
-        )
         return image
 
     async def get_image(self, *, image_id: UUID) -> Image | None:
@@ -97,29 +69,21 @@ class ImageService:
             select(Image).where(Image.image_id == image_id)
         )
         return result.scalar_one_or_none()
-    
+
     async def get_image_by_device_and_image(
         self,
         *,
         device_id: UUID,
         image_id: UUID,
     ) -> dict | None:
-        result = await self.db.execute(
-            select(Image).where(
-                Image.image_id == image_id,
-                Image.device_id == device_id,
-            )
-        )
+        image = await self._get_owned_image(device_id=device_id, image_id=image_id)
 
-        image = result.scalar_one_or_none()
         if image is None:
             return None
-        image_url = self.storage.generate_presigned_get_url(
-            s3_key=image.s3_key,
-        )
+
         return {
             "image": image,
-            "image_url": image_url,
+            "image_url": self.storage.generate_presigned_get_url(s3_key=image.s3_key),
         }
 
     async def get_images_by_device(self, device_id: UUID) -> list[dict]:
@@ -128,7 +92,9 @@ class ImageService:
             .where(Image.device_id == device_id)
             .order_by(desc(Image.created_at))
         )
+
         images = result.scalars().all()
+
         return [
             {
                 "image": image,
@@ -146,13 +112,113 @@ class ImageService:
             .order_by(desc(Image.created_at))
             .limit(1)
         )
+
         image = result.scalar_one_or_none()
+
         if image is None:
             return None
-        image_url = self.storage.generate_presigned_get_url(
-            s3_key=image.s3_key,
-        )
+
         return {
             "image": image,
-            "image_url": image_url,
+            "image_url": self.storage.generate_presigned_get_url(s3_key=image.s3_key),
         }
+
+    async def add_description(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+        image_desc: str,
+    ) -> Image | None:
+        image = await self._get_owned_image(device_id=device_id, image_id=image_id)
+
+        if image is None:
+            return None
+
+        if image.image_desc:
+            raise ValueError("Description already exists. Use edit-description instead.")
+
+        image.image_desc = image_desc.strip()
+        await self.db.commit()
+        await self.db.refresh(image)
+
+        return image
+
+    async def edit_description(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+        new_description: str,
+    ) -> Image | None:
+        image = await self._get_owned_image(device_id=device_id, image_id=image_id)
+
+        if image is None:
+            return None
+
+        image.image_desc = new_description.strip()
+        await self.db.commit()
+        await self.db.refresh(image)
+
+        return image
+
+    async def delete_description(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+    ) -> Image | None:
+        image = await self._get_owned_image(device_id=device_id, image_id=image_id)
+
+        if image is None:
+            return None
+
+        image.image_desc = ""
+        await self.db.commit()
+        await self.db.refresh(image)
+
+        return image
+
+    async def delete_image(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+    ) -> int:
+        image = await self._get_owned_image(device_id=device_id, image_id=image_id)
+
+        if image is None:
+            return 0
+
+        # DB delete only. If you want S3 delete too, add delete_object in StorageService.
+        await self.db.delete(image)
+        await self.db.commit()
+
+        return 1
+
+    async def delete_all_images_by_device(self, *, device_id: UUID) -> int:
+        result = await self.db.execute(
+            delete(Image)
+            .where(Image.device_id == device_id)
+            .returning(Image.image_id)
+        )
+
+        deleted_rows = result.scalars().all()
+        await self.db.commit()
+
+        return len(deleted_rows)
+
+    async def _get_owned_image(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+    ) -> Image | None:
+        result = await self.db.execute(
+            select(Image).where(
+                Image.image_id == image_id,
+                Image.device_id == device_id,
+            )
+        )
+
+        return result.scalar_one_or_none()
