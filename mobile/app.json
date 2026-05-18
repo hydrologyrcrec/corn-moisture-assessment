@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Corn MoistureIQ",
-    "slug": "Corn MoistureIQ",
+    "slug": "corn-moisture-iq",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "",
@@ -13,7 +13,10 @@
       "NSCameraUsageDescription": "This app uses the camera to capture corn ear images for moisture prediction.",
       "NSPhotoLibraryUsageDescription": "This app uses your photo library so you can select corn ear images for moisture prediction.",
       "NSPhotoLibraryAddUsageDescription": "This app may save captured corn ear images to your photo library.",
-      "bundleIdentifier": "com.anonymous.CornMoistureIQ"
+      "bundleIdentifier": "com.anonymous.CornMoistureIQ",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -46,6 +49,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "7233b804-8bb3-477a-8c12-66b3ab5db2a7"
+      }
     }
   }
 }
