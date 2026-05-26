@@ -102,7 +102,7 @@ export default function ActionConfirmModal({
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontWeight: '700' }}>Cancel ✕</Text>
+              <Text style={{ fontWeight: '700' }}>Cancel</Text>
             </Pressable>
 
             <Pressable

@@ -5,6 +5,7 @@ import {
   Pressable,
   Text,
   View,
+  Image,
 } from 'react-native'
 
 import PredictionResultCard from '@/src/components/PredictionResultCard'
@@ -32,6 +33,7 @@ export default function HistoryScreen() {
   const [selectedImage, setSelectedImage] = useState<ImagePrediction | null>(
     null
   )
+  const [openMenuImageId, setOpenMenuImageId] = useState<string | null>(null)
   const [modalMode, setModalMode] = useState<ModalMode>(null)
   const [descriptionInput, setDescriptionInput] = useState('')
   const [loading, setLoading] = useState(true)
@@ -61,6 +63,7 @@ export default function HistoryScreen() {
     mode: Exclude<ModalMode, null | 'clear-history'>,
     item: ImagePrediction
   ) {
+    setOpenMenuImageId(null)
     setSelectedImage(item)
     setModalMode(mode)
 
@@ -119,38 +122,27 @@ export default function HistoryScreen() {
         paddingBottom: 100,
       }}
     >
-      {history.length > 0 && (
-        <View
-          style={{
-            paddingTop: 14,
-            paddingHorizontal: 8,
-            flexDirection: 'row',
-            justifyContent: 'flex-end',
-          }}
-        >
-          <Pressable
-            onPress={() => setModalMode('clear-history')}
-            disabled={history.length === 0}
+      <View style={{ flex: 1 }}>
+        {loading && (
+          <View
             style={{
-              backgroundColor: '#dc2626',
-              paddingVertical: 10,
-              paddingHorizontal: 14,
-              borderRadius: 12,
-              opacity: history.length === 0 ? 0.4 : 1,
+              flex: 1,
+              justifyContent: 'center',
+              alignItems: 'center',
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '800' }}>
-              Clear History
-            </Text>
-          </Pressable>
-        </View>
-      )}
-
-      <View style={{ flex: 1 }}>
-        {loading && <ActivityIndicator size="large" />}
+            <ActivityIndicator size="large" />
+          </View>
+        )}
 
         {!loading && errorMessage && (
-          <Text style={{ color: 'red', fontSize: 16, margin: 12 }}>
+          <Text
+            style={{
+              color: 'red',
+              fontSize: 16,
+              margin: 12,
+            }}
+          >
             {errorMessage}
           </Text>
         )}
@@ -159,30 +151,101 @@ export default function HistoryScreen() {
           <FlatList
             data={history}
             keyExtractor={(item) => item.image_id}
+            removeClippedSubviews={false}
+            CellRendererComponent={({ children, item, style, ...props }) => {
+              const imageItem = item as ImagePrediction
+
+              return (
+                <View
+                  {...props}
+                  style={[
+                    style,
+                    {
+                      zIndex: openMenuImageId === imageItem.image_id ? 999 : 1,
+                      elevation:
+                        openMenuImageId === imageItem.image_id ? 999 : 1,
+                      overflow: 'visible',
+                    },
+                  ]}
+                >
+                  {children}
+                </View>
+              )
+            }}
             renderItem={({ item }) => (
-              <PredictionResultCard item={item} onAction={openImageAction} />
+              <PredictionResultCard
+                item={item}
+                onAction={openImageAction}
+                isMenuVisible={openMenuImageId === item.image_id}
+                onToggleMenu={() =>
+                  setOpenMenuImageId((prev) =>
+                    prev === item.image_id ? null : item.image_id
+                  )
+                }
+              />
             )}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
               paddingTop: 16,
-              paddingHorizontal: 8,
               paddingBottom: 120,
             }}
             ListEmptyComponent={
-              <Text
+              <View
                 style={{
-                  textAlign: 'center',
-                  color: '#555',
-                  marginTop: 20,
-                  fontSize: 16,
+                  flex: 1,
+                  justifyContent: 'center',
+                  alignItems: 'center',
                 }}
               >
-                No history found.
-              </Text>
+                <Text
+                  style={{
+                    color: '#555',
+                    fontSize: 16,
+                  }}
+                >
+                  No history found.
+                </Text>
+              </View>
             }
           />
         )}
       </View>
+
+      {history.length > 0 && (
+        <Pressable
+          onPress={() => setModalMode('clear-history')}
+          style={{
+            position: 'absolute',
+            bottom: 80, // sits above footer
+            right: 24,
+            width: 60,
+            height: 60,
+            borderRadius: 30,
+            backgroundColor: '#dc2626',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 999,
+            elevation: 999,
+            shadowColor: '#000',
+            shadowOffset: {
+              width: 0,
+              height: 4,
+            },
+            shadowOpacity: 0.3,
+            shadowRadius: 6,
+          }}
+        >
+          <Image
+            source={require('@/assets/images/delete-history.png')}
+            style={{
+              width: 32,
+              height: 32,
+              tintColor: '#fff',
+            }}
+            resizeMode="contain"
+          />
+        </Pressable>
+      )}
 
       <ActionConfirmModal
         visible={modalMode !== null}

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 
 import { ImagePrediction } from '@/src/types/image'
@@ -12,7 +11,18 @@ type CardAction =
 type Props = {
   item: ImagePrediction
   onAction?: (action: CardAction, item: ImagePrediction) => void
+  isMenuVisible: boolean
+  onToggleMenu: () => void
 }
+
+const icons = {
+  'add-description': require('@/assets/images/add-description.png'),
+  'edit-description': require('@/assets/images/edit-description.png'),
+  'delete-description': require('@/assets/images/delete-description.png'),
+  'delete-image': require('@/assets/images/delete-image.png'),
+}
+
+type IconId = keyof typeof icons
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -23,12 +33,15 @@ function formatPrediction(value: number | null) {
   return `${value.toFixed(2)}%`
 }
 
-export default function PredictionResultCard({ item, onAction }: Props) {
-  const [menuVisible, setMenuVisible] = useState(false)
+export default function PredictionResultCard({
+  item,
+  onAction,
+  isMenuVisible,
+  onToggleMenu,
+}: Props) {
   const hasDescription = Boolean(item.image_desc?.trim())
 
   function handleAction(action: CardAction) {
-    setMenuVisible(false)
     onAction?.(action, item)
   }
 
@@ -43,13 +56,15 @@ export default function PredictionResultCard({ item, onAction }: Props) {
         shadowColor: '#000',
         shadowOpacity: 0.1,
         shadowRadius: 6,
-        elevation: 3,
+        elevation: isMenuVisible ? 999 : 3,
+        zIndex: isMenuVisible ? 999 : 1,
         gap: 12,
         position: 'relative',
+        overflow: 'visible',
       }}
     >
       <Pressable
-        onPress={() => setMenuVisible((prev) => !prev)}
+        onPress={onToggleMenu}
         style={{
           position: 'absolute',
           top: 8,
@@ -62,10 +77,13 @@ export default function PredictionResultCard({ item, onAction }: Props) {
           zIndex: 10,
         }}
       >
-        <Text style={{ fontSize: 22, fontWeight: '800' }}>⋮</Text>
+        <Image
+          source={require('@/assets/images/dots.png')}
+          style={{ width: 16, height: 16 }}
+        ></Image>
       </Pressable>
 
-      {menuVisible && (
+      {isMenuVisible && (
         <View
           style={{
             position: 'absolute',
@@ -78,27 +96,31 @@ export default function PredictionResultCard({ item, onAction }: Props) {
             shadowColor: '#000',
             shadowOpacity: 0.2,
             shadowRadius: 8,
-            elevation: 8,
-            zIndex: 20,
+            elevation: 1000,
+            zIndex: 1000,
           }}
         >
           <MenuItem
+            id="add-description"
             label="Add Description"
             disabled={hasDescription}
             onPress={() => handleAction('add-description')}
           />
           <MenuItem
+            id="edit-description"
             label="Edit Description"
             disabled={!hasDescription}
             onPress={() => handleAction('edit-description')}
           />
           <MenuItem
+            id="delete-description"
             label="Delete Description"
             disabled={!hasDescription}
             danger
             onPress={() => handleAction('delete-description')}
           />
           <MenuItem
+            id="delete-image"
             label="Delete Image"
             danger
             onPress={() => handleAction('delete-image')}
@@ -161,11 +183,13 @@ export default function PredictionResultCard({ item, onAction }: Props) {
 }
 
 function MenuItem({
+  id,
   label,
   disabled,
   danger,
   onPress,
 }: {
+  id: IconId
   label: string
   disabled?: boolean
   danger?: boolean
@@ -176,20 +200,35 @@ function MenuItem({
       disabled={disabled}
       onPress={onPress}
       style={{
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        opacity: disabled ? 0.35 : 1,
+        padding: 10,
+        opacity: disabled ? 0.6 : 1,
       }}
     >
-      <Text
+      <View
         style={{
-          fontSize: 14,
-          fontWeight: '600',
-          color: danger ? '#dc2626' : '#111827',
+          flexDirection: 'row',
+          alignItems: 'center',
         }}
       >
-        {label}
-      </Text>
+        <Image
+          source={icons[id]}
+          style={{
+            width: 20,
+            height: 20,
+            marginRight: 8,
+          }}
+          resizeMode="contain"
+        />
+
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: '600',
+          }}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   )
 }

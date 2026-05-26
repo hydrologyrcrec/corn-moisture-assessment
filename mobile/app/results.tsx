@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
-
 import PredictionResultCard from '@/src/components/PredictionResultCard'
 import ActionConfirmModal from '@/src/components/ui/ActionConfirmModal'
 import {
@@ -21,6 +20,7 @@ type ModalMode =
 
 export default function ResultsScreen() {
   const [result, setResult] = useState<ImagePrediction | null>(null)
+  const [isMenuVisible, setIsMenuVisible] = useState(false)
   const [modalMode, setModalMode] = useState<ModalMode>(null)
   const [descriptionInput, setDescriptionInput] = useState('')
   const [loading, setLoading] = useState(true)
@@ -47,6 +47,7 @@ export default function ResultsScreen() {
   }, [])
 
   function openAction(mode: Exclude<ModalMode, null>, item: ImagePrediction) {
+    setIsMenuVisible(false)
     setModalMode(mode)
 
     if (mode === 'edit-description') {
@@ -121,7 +122,12 @@ export default function ResultsScreen() {
         )}
 
         {!loading && result && (
-          <PredictionResultCard item={result} onAction={openAction} />
+          <PredictionResultCard
+            item={result}
+            onAction={openAction}
+            isMenuVisible={isMenuVisible}
+            onToggleMenu={() => setIsMenuVisible((prev) => !prev)}
+          />
         )}
       </View>
 
