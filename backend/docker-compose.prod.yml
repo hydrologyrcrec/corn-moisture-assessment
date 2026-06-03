@@ -1,16 +1,43 @@
 services:
   api:
-    build: .
-    container_name: corn-api
+    image: 448049815150.dkr.ecr.us-east-1.amazonaws.com/corn-moisture-backend:latest
+    container_name: corn-api-prod
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    ports:
-      - "8000:8000"
     env_file:
-      - .env
+      - .env.prod
+    expose:
+      - "8000"
+    restart: unless-stopped
+    depends_on:
+      - redis
 
   celery:
-    build: .
-    container_name: corn-celery
-    command: celery -A app.core.celery_app.celery_app worker --loglevel=info --pool=solo
+    image: 448049815150.dkr.ecr.us-east-1.amazonaws.com/corn-moisture-backend:latest
+    container_name: corn-celery-prod
+    command: celery -A app.core.celery_app.celery_app worker --loglevel=info
     env_file:
-      - .env
+      - .env.prod
+    restart: unless-stopped
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7
+    container_name: corn-redis-prod
+    expose:
+      - "6379"
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27
+    container_name: corn-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/prod.conf:/etc/nginx/nginx.conf:ro
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+    restart: unless-stopped
+    depends_on:
+      - api

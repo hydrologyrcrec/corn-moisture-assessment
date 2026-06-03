@@ -1,19 +1,40 @@
 services:
   api:
-    depends_on:
-      - redis
+    build: .
+    container_name: corn-api-dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    env_file:
+      - .env
+    expose:
+      - "8000"
     volumes:
       - .:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - redis
 
   celery:
-    depends_on:
-      - redis
+    build: .
+    container_name: corn-celery-dev
+    command: celery -A app.core.celery_app.celery_app worker --loglevel=info --pool=solo
+    env_file:
+      - .env
     volumes:
       - .:/app
+    depends_on:
+      - redis
 
   redis:
     image: redis:7
-    container_name: corn-redis
+    container_name: corn-redis-dev
+    expose:
+      - "6379"
+
+  nginx:
+    image: nginx:1.27
+    container_name: corn-nginx-dev
     ports:
-      - "6379:6379"
+      - "80:80"
+    volumes:
+      - ./nginx/dev.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
