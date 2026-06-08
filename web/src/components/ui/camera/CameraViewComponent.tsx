@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import CameraTopOverlay from "./CameraTopOverlay";
 import CaptureButton from "./CaptureButton";
-import GalleryPreviewButton from "./GalleryPreviewButton";
 import PreviewScreen from "./PreviewScreen";
 type SelectedPhoto = { url: string; file: File };
 function dataUrlToFile(dataUrl: string, filename: string): File {
@@ -22,7 +21,6 @@ export default function CameraViewComponent() {
   const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(
     null
   );
-  const [recentPhotoUri, setRecentPhotoUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -58,7 +56,6 @@ export default function CameraViewComponent() {
     return () => {
       active = false;
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      if (recentPhotoUri) URL.revokeObjectURL(recentPhotoUri);
     };
   }, []);
   if (selectedPhoto) {
@@ -99,9 +96,8 @@ export default function CameraViewComponent() {
     const file = event.target.files?.[0];
     if (!file) return;
     const objectUrl = URL.createObjectURL(file);
-    if (recentPhotoUri) URL.revokeObjectURL(recentPhotoUri);
-    setRecentPhotoUri(objectUrl);
     setSelectedPhoto({ url: objectUrl, file });
+    event.target.value = "";
   }
   return (
     <div className="capture-page">
@@ -138,10 +134,13 @@ export default function CameraViewComponent() {
           style={{ display: "none" }}
           onChange={handleFileChange}
         />
-        <GalleryPreviewButton
-          previewUri={recentPhotoUri}
-          onPress={() => fileInputRef.current?.click()}
-        />
+        <button
+          type="button"
+          className="upload-btn"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          Upload
+        </button>
         {hasPermission && (
           <CaptureButton onPress={takePicture} disabled={isTakingPhoto} />
         )}
