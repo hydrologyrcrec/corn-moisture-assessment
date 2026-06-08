@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import PredictionResultCard from "@/src/components/PredictionResultCard";
+import PredictionResultCardV2 from "@/src/components/PredictionResultCardV2";
 import ActionConfirmModal from "@/src/components/ui/ActionConfirmModal";
 import {
   addImageDescription,
@@ -100,21 +100,23 @@ export default function HistoryScreen() {
           <p style={{ color: "#555", fontSize: 16 }}>No history found.</p>
         </div>
       )}
-      {!loading &&
-        !errorMessage &&
-        history.map((item) => (
-          <PredictionResultCard
-            key={item.image_id}
-            item={item}
-            onAction={openImageAction}
-            isMenuVisible={openMenuImageId === item.image_id}
-            onToggleMenu={() =>
-              setOpenMenuImageId((prev) =>
-                prev === item.image_id ? null : item.image_id
-              )
-            }
-          />
-        ))}
+      {!loading && !errorMessage && history.length > 0 && (
+        <div className="prediction-v2-list">
+          {history.map((item) => (
+            <PredictionResultCardV2
+              key={item.image_id}
+              item={item}
+              onAction={openImageAction}
+              isMenuVisible={openMenuImageId === item.image_id}
+              onToggleMenu={() =>
+                setOpenMenuImageId((prev) =>
+                  prev === item.image_id ? null : item.image_id
+                )
+              }
+            />
+          ))}
+        </div>
+      )}
       {history.length > 0 && (
         <button
           className="clear-history"

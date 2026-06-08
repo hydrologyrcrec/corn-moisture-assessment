@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import InfoSection from "./ui/info/InfoSection";
 import InstructionList from "./ui/info/InstructionList";
 import ExampleCaptureCard from "./ui/info/ExampleCaptureCard";
@@ -18,7 +17,6 @@ const howToUseItems = [
   "Capture the image for moisture prediction.",
 ];
 export default function InfoScreenContent() {
-  const router = useRouter();
   return (
     <main className="info-page">
       <div style={{ marginBottom: 18 }}>
@@ -28,19 +26,15 @@ export default function InfoScreenContent() {
           to support harvest and silage management decisions.
         </p>
       </div>
-      <ExampleCaptureCard />
       <InfoSection title="Before Capturing the Image">
         <InstructionList items={beforeCaptureItems} />
       </InfoSection>
+
       <InfoSection title="How to Use">
         <InstructionList items={howToUseItems} />
       </InfoSection>
-      <button
-        className="primary-button"
-        onClick={() => router.push("/capture")}
-      >
-        Go to Capture
-      </button>
+
+      <ExampleCaptureCard />
     </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import PredictionResultCard from "@/src/components/PredictionResultCard";
+import PredictionResultCardV2 from "@/src/components/PredictionResultCardV2";
 import ActionConfirmModal from "@/src/components/ui/ActionConfirmModal";
 import {
   addImageDescription,
@@ -99,12 +99,14 @@ export default function ResultsScreen() {
           </p>
         )}
         {!loading && result && (
-          <PredictionResultCard
-            item={result}
-            onAction={openAction}
-            isMenuVisible={isMenuVisible}
-            onToggleMenu={() => setIsMenuVisible((prev) => !prev)}
-          />
+          <div className="prediction-v2-list">
+            <PredictionResultCardV2
+              item={result}
+              onAction={openAction}
+              isMenuVisible={isMenuVisible}
+              onToggleMenu={() => setIsMenuVisible((prev) => !prev)}
+            />
+          </div>
         )}
       </div>
       <ActionConfirmModal
