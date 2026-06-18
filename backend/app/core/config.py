@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     AWS_ACCESS_KEY_ID: str | None = None
     AWS_SECRET_ACCESS_KEY: str | None = None
     AWS_REGION: str
+    FRONTEND_ALLOWED_ORIGINS: str
     S3_BUCKET_NAME: str
     MODEL_S3_KEY: str
     RDS_CA_BUNDLE_PATH: str | None = None
@@ -20,5 +21,12 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
+    @property
+    def allowed_origins_list(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.FRONTEND_ALLOWED_ORIGINS.split(",")
+            if origin.strip()
+        ]
 
 settings = Settings()
