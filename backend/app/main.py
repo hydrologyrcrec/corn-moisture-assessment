@@ -8,6 +8,7 @@ from app.api.registration import router as devices_router
 from app.core.config import settings
 from app.core.logging_config import configure_logging
 from app.db.init_db import init_db
+from app.api.wakeup import router as wakeup_router
 
 logger = logging.getLogger(__name__)
 
@@ -38,3 +39,4 @@ app.add_middleware(
 app.include_router(devices_router, prefix=settings.API_PREFIX)
 app.include_router(images_router, prefix=settings.API_PREFIX)
 app.include_router(predictions_router, prefix=settings.API_PREFIX)
+app.include_router(wakeup_router, prefix=settings.API_PREFIX)
