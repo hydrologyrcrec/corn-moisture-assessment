@@ -8,7 +8,12 @@ body {
   min-height: 100%;
   font-family: Arial, Helvetica, sans-serif;
   background: #fff;
-  color: #111827;
+  color: black;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: inherit;
 }
 
 button,
@@ -30,26 +35,9 @@ a {
   text-decoration: none;
 }
 
-/* App shell */
-
-.app-shell {
-  min-height: 100vh;
-  background: #fff;
-  padding-top: 64px;
-  padding-bottom: 80px;
-}
-
-.app-shell.capture-layout {
-  padding: 0;
-}
-
 .header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
   height: 64px;
-  background: yellow;
+  background: #cd8c00;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -61,17 +49,112 @@ a {
   font-weight: 700;
 }
 
-.footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 80px;
-  background: yellow;
+.footer-ele1 {
+  background: #cd8c00;
   display: flex;
   align-items: center;
+  height: 80px;
   justify-content: space-evenly;
-  z-index: 1000;
+  width: 100%;
+  border-bottom: 0.1px solid black;
+}
+
+.app-viewport {
+  width: 100%;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) 80px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.app-content-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.uf-compliance-footer {
+  width: 100%;
+  background: #cd8c00;
+  color: black;
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 5vw, 72px) clamp(18px, 3vw, 36px);
+}
+
+/* Two logos always stay on the same row */
+.uf-compliance-logos {
+  width: min(100%, 1200px);
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+
+  gap: clamp(20px, 7vw, 120px);
+}
+
+/* Let each link fill its grid cell */
+.uf-compliance-logo-link {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.uf-logo-link {
+  justify-content: flex-end;
+}
+
+.uf-ifas-logo-link {
+  justify-content: flex-start;
+}
+
+/* Logos scale fluidly with their grid columns */
+.uf-compliance-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/*
+  UF logo is naturally much wider.
+  Cap both separately so they look visually balanced.
+*/
+.uf-logo {
+  max-width: clamp(210px, 38vw, 620px);
+}
+
+.uf-ifas-logo {
+  max-width: clamp(150px, 25vw, 390px);
+}
+
+/* Bottom information follows the same 2-column alignment */
+.uf-compliance-meta {
+  width: min(100%, 1200px);
+  margin: clamp(20px, 3vw, 34px) auto 0;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+
+  gap: clamp(20px, 7vw, 120px);
+
+  font-size: clamp(11px, 1.2vw, 15px);
+}
+
+.uf-compliance-meta p {
+  margin: 0;
+  text-align: right;
+}
+
+.uf-compliance-meta a {
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.capture-layout {
+  padding: 0;
 }
 
 .feature {
@@ -115,7 +198,7 @@ a {
   height: 32px;
   border-radius: 50%;
   border: 3px solid #e5e7eb;
-  border-top-color: #111827;
+  border-top-color: black;
   animation: spin 1s linear infinite;
 }
 
@@ -127,7 +210,7 @@ a {
 
 .splash {
   min-height: 100vh;
-  background: yellow;
+  background: #cd8c00;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,8 +226,7 @@ a {
 
 .info-page {
   background: #f8fafc;
-  min-height: calc(100vh - 144px);
-  padding: 20px 20px 120px;
+  padding: 20px;
 }
 
 .info-page-inner {
@@ -163,7 +245,7 @@ a {
 .info-subtitle {
   margin-top: 8px;
   font-size: 15px;
-  color: #475569;
+  color: black;
   line-height: 22px;
 }
 
@@ -190,7 +272,7 @@ a {
   display: flex;
   gap: 8px;
   font-size: 15px;
-  color: #334155;
+  color: black;
   line-height: 21px;
 }
 
@@ -212,7 +294,8 @@ a {
   margin: 0 0 18px;
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08),
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.08),
     0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
@@ -226,14 +309,14 @@ a {
 
 .example-capture-top-row h2 {
   margin: 0;
-  color: #111827;
+  color: black;
   font-size: 18px;
   font-weight: 800;
 }
 
 .example-capture-top-row p {
   margin: 6px 0 0;
-  color: #64748b;
+  color: black;
   font-size: 15px;
   line-height: 22px;
 }
@@ -243,7 +326,7 @@ a {
   border: 0;
   border-radius: 12px;
   padding: 11px 16px;
-  background: #2563eb;
+  background: #0021a5;
   color: #ffffff;
   font-size: 14px;
   font-weight: 800;
@@ -301,7 +384,7 @@ a {
 
 .modal p {
   font-size: 15px;
-  color: #475569;
+  color: black;
   margin: 0 0 14px;
 }
 
@@ -330,9 +413,9 @@ a {
 }
 
 .confirm {
-  background: #111827;
+  background: black;
   color: #fff;
-  border-color: #111827 !important;
+  border-color: black !important;
 }
 
 .danger {
@@ -406,7 +489,7 @@ a {
   border-radius: 999px;
   padding: 12px 18px;
   background: #ffffff;
-  color: #111827;
+  color: black;
   font-size: 16px;
   font-weight: 700;
 }
@@ -455,20 +538,25 @@ a {
   height: 64px;
   border-radius: 999px;
   border: 0;
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+  background: linear-gradient(135deg, red, red);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 18px 34px rgba(220, 38, 38, 0.34),
+  box-shadow:
+    0 18px 34px rgba(220, 38, 38, 0.34),
     0 6px 14px rgba(15, 23, 42, 0.18);
   z-index: 900;
-  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
 }
 
 .clear-history:hover {
   transform: translateY(-2px) scale(1.03);
   background: linear-gradient(135deg, #f87171, #dc2626);
-  box-shadow: 0 22px 42px rgba(220, 38, 38, 0.4),
+  box-shadow:
+    0 22px 42px rgba(220, 38, 38, 0.4),
     0 8px 18px rgba(15, 23, 42, 0.2);
 }
 
@@ -513,17 +601,21 @@ a {
   border-radius: 28px;
   border: 1px solid rgba(226, 232, 240, 0.95);
   background: #ffffff;
-  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.09),
+  box-shadow:
+    0 18px 44px rgba(15, 23, 42, 0.09),
     0 4px 12px rgba(15, 23, 42, 0.04);
   overflow: visible;
-  transition: transform 160ms ease, box-shadow 160ms ease,
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
     border-color 160ms ease;
 }
 
 .prediction-v2-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(234, 179, 8, 0.45);
-  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.13),
+  border-color: #cd8c00;
+  box-shadow:
+    0 24px 54px rgba(15, 23, 42, 0.13),
     0 6px 16px rgba(15, 23, 42, 0.05);
 }
 
@@ -587,7 +679,7 @@ a {
 .prediction-v2-title {
   max-width: calc(100% - 34px);
   margin: 0;
-  color: #111827;
+  color: black;
   font-size: 20px;
   line-height: 1.22;
   font-weight: 850;
@@ -599,7 +691,7 @@ a {
 
 .prediction-v2-date {
   margin: 7px 0 0;
-  color: #6b7280;
+  color: black;
   font-size: 15px;
   line-height: 1.25;
   font-weight: 600;
@@ -630,15 +722,15 @@ a {
 }
 
 .prediction-v2-status-completed {
-  background: linear-gradient(135deg, #16a34a, #22c55e);
+  background: linear-gradient(135deg, #22884c, #22884c);
 }
 
 .prediction-v2-status-queued {
-  background: linear-gradient(135deg, #f97316, #fb923c);
+  background: linear-gradient(135deg, #fa4616, #fa4616);
 }
 
 .prediction-v2-status-error {
-  background: linear-gradient(135deg, #dc2626, #ef4444);
+  background: linear-gradient(135deg, red, red);
 }
 
 .prediction-v2-moisture-pill {
@@ -650,9 +742,10 @@ a {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  background: linear-gradient(135deg, #0021a5, #0021a5);
   color: #ffffff;
-  box-shadow: 0 12px 22px rgba(14, 165, 233, 0.28),
+  box-shadow:
+    0 12px 22px rgba(14, 165, 233, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
@@ -675,7 +768,7 @@ a {
 
 .prediction-v2-description-label {
   flex: 0 0 auto;
-  color: #6b7280;
+  color: black;
   font-size: 15px;
   line-height: 1.4;
   font-weight: 650;
@@ -691,7 +784,7 @@ a {
 
 .prediction-v2-description-scroll p {
   margin: 0;
-  color: #9ca3af;
+  color: #000;
   font-size: 15px;
   line-height: 1.4;
   font-weight: 500;
@@ -700,7 +793,7 @@ a {
 }
 
 .prediction-v2-description-empty {
-  color: #cbd5e1 !important;
+  color: #000 !important;
   font-style: italic;
 }
 
@@ -747,7 +840,8 @@ a {
   border-radius: 16px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.16),
+  box-shadow:
+    0 18px 38px rgba(15, 23, 42, 0.16),
     0 4px 10px rgba(15, 23, 42, 0.06);
   z-index: 40;
 }
@@ -762,7 +856,7 @@ a {
   align-items: center;
   gap: 9px;
   background: transparent;
-  color: #111827;
+  color: black;
   font-size: 14px;
   font-weight: 750;
   text-align: left;
@@ -778,7 +872,7 @@ a {
 }
 
 .prediction-v2-menu-danger {
-  color: #b91c1c !important;
+  color: red !important;
 }
 
 /* Full-screen image preview portal */
@@ -819,7 +913,7 @@ a {
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.94);
-  color: #111827;
+  color: black;
   font-size: 30px;
   line-height: 1;
   font-weight: 700;
@@ -955,5 +1049,35 @@ a {
 
   .prediction-v2-moisture-pill {
     min-width: 128px;
+  }
+}
+
+@media (max-width: 640px) {
+  .uf-compliance-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .uf-compliance-logos,
+  .uf-compliance-meta {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+    gap: 24px;
+  }
+
+  .uf-logo {
+    width: 92%;
+    max-width: 92%;
+    justify-self: end;
+  }
+
+  .uf-ifas-logo {
+    width: 88%;
+    max-width: 88%;
+    justify-self: start;
+  }
+
+  .uf-compliance-meta {
+    margin-top: 16px;
+    font-size: 10px;
   }
 }

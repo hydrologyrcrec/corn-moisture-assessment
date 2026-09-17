@@ -56,7 +56,7 @@ export default function ActionConfirmModal({
           </Text>
 
           {message && (
-            <Text style={{ fontSize: 15, color: '#475569', marginBottom: 14 }}>
+            <Text style={{ fontSize: 15, color: 'black', marginBottom: 14 }}>
               {message}
             </Text>
           )}
@@ -112,7 +112,7 @@ export default function ActionConfirmModal({
                 flex: 1,
                 paddingVertical: 12,
                 borderRadius: 12,
-                backgroundColor: confirmDanger ? '#dc2626' : '#111827',
+                backgroundColor: confirmDanger ? '#dc2626' : 'black',
                 alignItems: 'center',
                 opacity: loading ? 0.6 : 1,
               }}

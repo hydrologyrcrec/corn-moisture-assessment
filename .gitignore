@@ -76,7 +76,7 @@ terraform.rc
 .idea/
 
 # env file
-.env
+.env*
 
 # python
 *pycache*
@@ -85,3 +85,22 @@ ml_models/
 
 android/
 ios/
+setup.md
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+
+# Alembic
+# Alembic cache
+alembic/__pycache__/
+*.pyc
+
+# Optional local-only Alembic config override
+alembic.ini.local
+
+# macOS
+.DS_Store
+
+# Nextjs
+.next

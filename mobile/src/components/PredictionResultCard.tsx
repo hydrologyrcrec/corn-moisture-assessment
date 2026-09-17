@@ -173,7 +173,7 @@ export default function PredictionResultCard({
         </Text>
 
         {hasDescription && (
-          <Text style={{ marginTop: 8, fontSize: 13, color: '#334155' }}>
+          <Text style={{ marginTop: 8, fontSize: 13, color: 'black' }}>
             Description: {item.image_desc}
           </Text>
         )}

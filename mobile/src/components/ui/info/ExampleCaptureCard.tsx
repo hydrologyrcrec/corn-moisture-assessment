@@ -19,7 +19,7 @@ export default function ExampleCaptureCard() {
       />
 
       <Text
-        style={{ marginTop: 8, fontSize: 13, color: '#64748b', lineHeight: 19 }}
+        style={{ marginTop: 8, fontSize: 13, color: 'black', lineHeight: 19 }}
       >
         Use this as a reference for distance, lighting, and kernel visibility.
       </Text>

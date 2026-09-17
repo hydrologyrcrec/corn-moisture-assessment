@@ -1,45 +1,44 @@
-import { ActivityIndicator, Button, StyleSheet, Text, View } from "react-native";
-import { useAppBootstrap } from "@/src/hooks/useAppBootstrap";
-import CameraPermissionGate from "@/src/components/ui/camera/CameraPermissionGate";
-import InfoScreenContent from "@/src/components/InfoScreenContent";
-import React, { useEffect } from "react";
+import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native'
+import { useAppBootstrap } from '@/src/hooks/useAppBootstrap'
+import CameraPermissionGate from '@/src/components/ui/camera/CameraPermissionGate'
+import InfoScreenContent from '@/src/components/InfoScreenContent'
+import React, { useEffect } from 'react'
 
 // let hasShownStartupFlow = false;
 
 export default function Index() {
-  const { stage, cameraPermission, error, runBootstrap } =
-    useAppBootstrap();
+  const { stage, cameraPermission, error, runBootstrap } = useAppBootstrap()
 
   useEffect(() => {
-    if (stage === "splash") {
-      runBootstrap();
+    if (stage === 'splash') {
+      runBootstrap()
     }
-  }, [stage, runBootstrap]);
+  }, [stage, runBootstrap])
 
   // 1. Bootstrapping (loading)
-  if (stage === "bootstrapping") {
+  if (stage === 'bootstrapping') {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
         <Text style={styles.text}>Preparing app...</Text>
       </View>
-    );
+    )
   }
 
   // 2. Error state
-  if (stage === "error") {
+  if (stage === 'error') {
     return (
       <View style={styles.center}>
         <Text style={styles.errorTitle}>Startup failed</Text>
         <Text style={styles.text}>{error}</Text>
         <Button title="Retry" onPress={runBootstrap} />
       </View>
-    );
+    )
   }
 
   // 3. Camera permission gate
-  if (cameraPermission !== "granted") {
-    return <CameraPermissionGate permission={cameraPermission} />;
+  if (cameraPermission !== 'granted') {
+    return <CameraPermissionGate permission={cameraPermission} />
   }
 
   // 4. MAIN APP UI (your original layout)
@@ -47,54 +46,54 @@ export default function Index() {
     <View style={styles.screen}>
       <InfoScreenContent />
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
-    height: "100%",
-    width: "100%",
+    backgroundColor: '#fff',
+    height: '100%',
+    width: '100%',
   },
   body: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 24,
   },
   center: {
     flex: 1,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 24,
   },
   title: {
     fontSize: 24,
-    fontWeight: "700",
+    fontWeight: '700',
     marginBottom: 16,
   },
   text: {
     fontSize: 16,
-    color: "#334155",
+    color: 'black',
     marginBottom: 16,
-    textAlign: "center",
+    textAlign: 'center',
   },
   errorTitle: {
     fontSize: 22,
-    fontWeight: "700",
-    color: "#B91C1C",
+    fontWeight: '700',
+    color: 'red',
     marginBottom: 12,
   },
   screen: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: '#fff',
   },
   headerSafe: {
-    backgroundColor: "yellow",
+    backgroundColor: 'yellow',
   },
   footerSafe: {
-    backgroundColor: "yellow",
+    backgroundColor: 'yellow',
   },
-});
+})

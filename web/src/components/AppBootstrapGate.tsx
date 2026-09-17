@@ -18,7 +18,7 @@ export default function AppBootstrapGate() {
   if (stage === "error")
     return (
       <div className="center">
-        <h1 style={{ color: "#B91C1C" }}>Startup failed</h1>
+        <h1 style={{ color: "red" }}>Startup failed</h1>
         <p>{error}</p>
         <button className="primary-button" onClick={runBootstrap}>
           Retry

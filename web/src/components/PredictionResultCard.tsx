@@ -92,7 +92,7 @@ export default function PredictionResultCard({
           Moisture: {formatPrediction(item.prediction)}
         </div>
         {hasDescription && (
-          <div style={{ marginTop: 8, fontSize: 13, color: "#334155" }}>
+          <div style={{ marginTop: 8, fontSize: 13, color: "black" }}>
             Description: {item.image_desc}
           </div>
         )}
