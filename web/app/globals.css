@@ -85,12 +85,10 @@ a {
 .uf-compliance-logos {
   width: min(100%, 1200px);
   margin: 0 auto;
-
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: center;
-
-  gap: clamp(20px, 7vw, 120px);
+  gap: 80px;
 }
 
 /* Let each link fill its grid cell */
@@ -121,11 +119,13 @@ a {
   Cap both separately so they look visually balanced.
 */
 .uf-logo {
-  max-width: clamp(210px, 38vw, 620px);
+  width: 300px;
+  height: auto;
 }
 
 .uf-ifas-logo {
-  max-width: clamp(150px, 25vw, 390px);
+  width: 200px;
+  height: auto;
 }
 
 /* Bottom information follows the same 2-column alignment */
@@ -1058,26 +1058,59 @@ a {
     padding-right: 16px;
   }
 
-  .uf-compliance-logos,
-  .uf-compliance-meta {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
-    gap: 24px;
+  .uf-compliance-logos {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .uf-compliance-logo-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .uf-logo {
-    width: 92%;
-    max-width: 92%;
-    justify-self: end;
+    width: 200px;
+    height: auto;
   }
 
   .uf-ifas-logo {
-    width: 88%;
-    max-width: 88%;
-    justify-self: start;
+    width: 150px;
+    height: auto;
   }
 
   .uf-compliance-meta {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
     margin-top: 16px;
     font-size: 10px;
+  }
+
+  .uf-compliance-meta p,
+  .uf-compliance-meta a {
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .uf-compliance-logos {
+    gap: 16px;
+  }
+
+  .uf-logo {
+    width: 110px;
+  }
+
+  .uf-ifas-logo {
+    width: 90px;
+  }
+
+  .uf-compliance-meta {
+    gap: 12px;
+    font-size: 9px;
   }
 }
