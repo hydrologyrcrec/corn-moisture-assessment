@@ -22,6 +22,15 @@ celery_app.autodiscover_tasks(
 )
 
 celery_app.conf.update(
+    broker_connection_retry_on_startup=True,
+    broker_connection_retry=True,
+    broker_connection_max_retries=None,
+    broker_transport_options={
+        "health_check_interval": 30,
+        "socket_keepalive": True,
+        "socket_connect_timeout": 10,
+        "socket_timeout": 30,
+    },
     task_track_started=True,
     task_serializer="json",
     result_serializer="json",
