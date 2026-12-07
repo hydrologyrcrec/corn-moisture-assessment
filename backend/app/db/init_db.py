@@ -1,7 +1,7 @@
 import logging
 
-from app.db.base import Base
-from app.db.session import engine
+from backend.app.db.base import Base
+from backend.app.db.session import engine
 from app.models.device import Device
 from app.models.image import Image
 
