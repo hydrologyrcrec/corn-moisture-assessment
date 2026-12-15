@@ -9,3 +9,8 @@ __pycache__/
 .DS_Store
 terraform/
 node_modules/
+.env.*
+!.env.vm.example
+app/ml_models/
+certbot/
+docker-compose*.yml

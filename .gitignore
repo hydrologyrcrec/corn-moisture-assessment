@@ -104,3 +104,5 @@ alembic.ini.local
 
 # Nextjs
 .next
+# Keep the VM env template
+!backend/.env.vm.example
