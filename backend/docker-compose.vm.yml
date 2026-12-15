@@ -1,0 +1,96 @@
+# Self-hosted deployment for a Linux VM (e.g. a university VM).
+# Pulls the backend image that GitHub Actions publishes to GHCR
+# (.github/workflows/backend-image.yml); nothing is built on the VM.
+#
+#   cp .env.vm.example .env.vm   # then fill in values
+#   docker compose -f docker-compose.vm.yml pull
+#   docker compose -f docker-compose.vm.yml up -d
+#
+# Pin a specific build with IMAGE_TAG=sha-<short sha> (default: latest).
+#
+# Add `--profile localdb` to also run PostgreSQL on the VM instead of
+# pointing DATABASE_URL at an external database (e.g. AWS RDS).
+
+x-backend: &backend
+  image: ghcr.io/hydrologyrcrec/corn-moisture-backend:${IMAGE_TAG:-latest}
+  pull_policy: always
+  env_file:
+    - .env.vm
+  restart: unless-stopped
+  volumes:
+    - model_cache:/app/app/ml_models
+  depends_on:
+    redis:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+      required: false   # only waits when the localdb profile is on
+
+services:
+  api:
+    <<: *backend
+    container_name: corn-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/wakeup', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  celery:
+    <<: *backend
+    container_name: corn-celery
+    # concurrency=1 keeps a single copy of the PyTorch model in memory;
+    # raise it if the VM has spare RAM/CPU.
+    command: celery -A app.core.celery_app.celery_app worker --loglevel=info --concurrency=1
+
+  redis:
+    image: redis:7-alpine
+    container_name: corn-redis
+    restart: unless-stopped
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: corn-postgres
+    profiles: ["localdb"]
+    restart: unless-stopped
+    # Reads POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD from .env.vm
+    env_file:
+      - .env.vm
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: corn-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/vm.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+
+volumes:
+  model_cache:
+  redis_data:
+  postgres_data:
