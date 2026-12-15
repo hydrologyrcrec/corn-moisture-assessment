@@ -1,15 +1,19 @@
 # Self-hosted deployment for a Linux VM (e.g. a university VM).
-# Builds the image on the VM itself; no ECR/AWS registry needed.
+# Pulls the backend image that GitHub Actions publishes to GHCR
+# (.github/workflows/backend-image.yml); nothing is built on the VM.
 #
 #   cp .env.vm.example .env.vm   # then fill in values
-#   docker compose -f docker-compose.vm.yml up -d --build
+#   docker compose -f docker-compose.vm.yml pull
+#   docker compose -f docker-compose.vm.yml up -d
+#
+# Pin a specific build with IMAGE_TAG=sha-<short sha> (default: latest).
 #
 # Add `--profile localdb` to also run PostgreSQL on the VM instead of
 # pointing DATABASE_URL at an external database (e.g. AWS RDS).
 
 x-backend: &backend
-  build: .
-  image: corn-moisture-backend:local
+  image: ghcr.io/hydrologyrcrec/corn-moisture-backend:${IMAGE_TAG:-latest}
+  pull_policy: always
   env_file:
     - .env.vm
   restart: unless-stopped

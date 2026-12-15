@@ -1,9 +1,19 @@
 # Deploying the backend on a Linux VM with Docker
 
 This runs the FastAPI API, the Celery worker, Redis and an nginx reverse
-proxy on one VM using `docker-compose.vm.yml`. The image is built on the VM,
-so no container registry is needed. PostgreSQL can either stay external
-(e.g. AWS RDS) or run on the VM with `--profile localdb`.
+proxy on one VM using `docker-compose.vm.yml`. PostgreSQL can either stay
+external (e.g. AWS RDS) or run on the VM with `--profile localdb`.
+
+The backend image is **built by GitHub Actions and pushed to GHCR**
+(`.github/workflows/backend-image.yml`), and the VM only pulls it:
+
+| Event | Image tags pushed |
+| --- | --- |
+| Push to `main` touching `backend/**` | `latest`, `sha-<short sha>` |
+| Manual run (Actions tab, "Backend image", Run workflow) | `sha-<short sha>` (+ `latest` on `main`) |
+| Pull request | built only, not pushed |
+
+Image: `ghcr.io/hydrologyrcrec/corn-moisture-backend`
 
 ## 1. One-time VM setup
 
@@ -17,12 +27,36 @@ docker compose version          # should print v2.20+
 If the VM is RHEL/Rocky/Alma, follow https://docs.docker.com/engine/install/
 for your distro instead of the convenience script.
 
-## 2. Get the code
+## 2. Get the compose files
+
+The VM needs only `docker-compose.vm.yml`, `nginx/vm.conf` and
+`.env.vm.example`; cloning the repo is the simplest way to get them:
 
 ```bash
 git clone https://github.com/hydrologyrcrec/corn-moisture-assessment.git
 cd corn-moisture-assessment/backend
 ```
+
+## 2b. Log in to GHCR (only if the package is private)
+
+New GHCR packages are private by default. Either make it public
+(GitHub, org **Packages** tab, `corn-moisture-backend`, **Package settings**,
+**Change visibility**), or log the VM in once:
+
+1. Create a token: GitHub, **Settings → Developer settings → Personal access
+   tokens → Tokens (classic)**, scope **`read:packages`** only. The account
+   must be able to read the package (an org member with repo access is fine).
+   If the org enforces SSO, click **Configure SSO → Authorize** on the token.
+2. On the VM:
+
+   ```bash
+   echo '<TOKEN>' | docker login ghcr.io -u <github-username> --password-stdin
+   ```
+
+   Docker stores the credential in `~/.docker/config.json`, so this is a
+   one-time step per VM user. Use `read -s GHCR_TOKEN` first and
+   `echo "$GHCR_TOKEN" | ...` if you'd rather keep the token out of your shell
+   history.
 
 ## 3. Configure
 
@@ -40,17 +74,24 @@ chmod 600 .env.vm
 - **Port:** nginx listens on port 80. Set `HTTP_PORT=8080` (in your shell or
   a `.env` file next to the compose file) if 80 is taken or blocked.
 
-## 4. Build and start
+## 4. Pull and start
+
+The image must exist in GHCR first: merge to `main` (or run the workflow
+manually) and wait for the "Backend image" Action to go green.
 
 ```bash
 # External DB (e.g. RDS)
-docker compose -f docker-compose.vm.yml up -d --build
+docker compose -f docker-compose.vm.yml pull
+docker compose -f docker-compose.vm.yml up -d
 
 # OR: Postgres on the VM
-docker compose -f docker-compose.vm.yml --profile localdb up -d --build
+docker compose -f docker-compose.vm.yml --profile localdb pull
+docker compose -f docker-compose.vm.yml --profile localdb up -d
 ```
 
-The first build downloads CPU PyTorch and takes several minutes. Tables are
+To run a specific build instead of `latest`, prefix commands with
+`IMAGE_TAG=sha-<short sha>` (or put `IMAGE_TAG=...` in a `.env` file next to
+the compose file). Tables are
 created automatically when the API starts. On a **fresh** database, mark the
 existing Alembic migration as applied so future migrations line up:
 
@@ -76,11 +117,17 @@ Point the frontends at the VM with `NEXT_PUBLIC_API_BASE_URL` (web) and
 
 ## Updating
 
+After the "Backend image" Action finishes for your change:
+
 ```bash
-git pull
-docker compose -f docker-compose.vm.yml up -d --build   # add --profile localdb if used
+git pull                                        # only if compose/nginx files changed
+docker compose -f docker-compose.vm.yml pull    # add --profile localdb if used
+docker compose -f docker-compose.vm.yml up -d
 docker image prune -f
 ```
+
+Roll back by setting `IMAGE_TAG` to an earlier `sha-...` tag and running
+`up -d` again.
 
 ## Useful commands
 
