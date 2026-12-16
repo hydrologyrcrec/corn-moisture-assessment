@@ -1,0 +1,72 @@
+name: Web image
+
+# Builds web/Dockerfile and pushes it to GitHub Container Registry:
+#   ghcr.io/hydrologyrcrec/corn-moisture-web:latest   (main branch)
+#   ghcr.io/hydrologyrcrec/corn-moisture-web:sha-<short sha>
+#
+# The API base URL is baked into the browser bundle at build time. It
+# defaults to "/api" (same origin as the site, served by the VM nginx).
+# Override it with a repository variable named WEB_API_BASE_URL
+# (Settings > Secrets and variables > Actions > Variables) if needed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web-image.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: web-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/corn-moisture-web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+
+      # Pull requests only build (to catch Dockerfile errors); pushes to main
+      # and manual runs also push to GHCR.
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ vars.WEB_API_BASE_URL || '/api' }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

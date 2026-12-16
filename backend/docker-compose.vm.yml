@@ -1,12 +1,15 @@
 # Self-hosted deployment for a Linux VM (e.g. a university VM).
-# Pulls the backend image that GitHub Actions publishes to GHCR
-# (.github/workflows/backend-image.yml); nothing is built on the VM.
+# Pulls the backend and web images that GitHub Actions publishes to GHCR
+# (.github/workflows/backend-image.yml and web-image.yml); nothing is built
+# on the VM. nginx serves both on one port: /api/ goes to the backend and
+# everything else goes to the Next.js web app.
 #
 #   cp .env.vm.example .env.vm   # then fill in values
 #   docker compose -f docker-compose.vm.yml pull
 #   docker compose -f docker-compose.vm.yml up -d
 #
-# Pin a specific build with IMAGE_TAG=sha-<short sha> (default: latest).
+# Pin a specific build with IMAGE_TAG=sha-<short sha> (backend) and
+# WEB_IMAGE_TAG=sha-<short sha> (web); both default to latest.
 #
 # Add `--profile localdb` to also run PostgreSQL on the VM instead of
 # pointing DATABASE_URL at an external database (e.g. AWS RDS).
@@ -24,7 +27,7 @@ x-backend: &backend
       condition: service_healthy
     postgres:
       condition: service_healthy
-      required: false   # only waits when the localdb profile is on
+      required: false # only waits when the localdb profile is on
 
 services:
   api:
@@ -34,7 +37,13 @@ services:
     expose:
       - "8000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/wakeup', timeout=5)"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/wakeup', timeout=5)",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -79,6 +88,26 @@ services:
       timeout: 5s
       retries: 5
 
+  web:
+    image: ghcr.io/hydrologyrcrec/corn-moisture-web:${WEB_IMAGE_TAG:-latest}
+    pull_policy: always
+    container_name: corn-web
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
   nginx:
     image: nginx:1.27-alpine
     container_name: corn-nginx
@@ -89,6 +118,7 @@ services:
       - ./nginx/vm.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - api
+      - web
 
 volumes:
   model_cache:
