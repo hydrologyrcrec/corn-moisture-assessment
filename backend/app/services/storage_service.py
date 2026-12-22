@@ -1,84 +1,59 @@
-import logging
-import boto3
-from botocore.exceptions import BotoCoreError, ClientError
+from pathlib import Path
+from typing import cast
+
 from app.core.config import settings
-logger = logging.getLogger(__name__)
+from app.services.storage.local_storage_service import LocalStorageService
+from app.services.storage.s3_storage_service import S3StorageService
+
 
 class StorageService:
-    """
-    What:
-        Handles S3 upload/download logic.
-    Why:
-        API routes and Celery tasks should not directly know boto3 details.
-        This keeps storage logic reusable and easy to replace later.
-    """
+    """Use the configured backend for every image operation."""
 
     def __init__(self):
-        self.client = boto3.client(
-            "s3",
-            region_name=settings.AWS_REGION,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-        )
-        self.bucket = settings.S3_BUCKET_NAME
+        self.uses_s3_uploads: bool = settings.USE_S3_UPLOADS
+        self._backend: S3StorageService | LocalStorageService | None = None
 
-    def upload_bytes(self, *, file_bytes: bytes, s3_key: str, content_type: str) -> None:
-        logger.info(
-            "S3 upload started",
-            extra={"s3_key": s3_key, "bucket": self.bucket, "content_type": content_type},
-        )
-        try:
-            self.client.put_object(
-                Bucket=self.bucket,
-                Key=s3_key,
-                Body=file_bytes,
-                ContentType=content_type,
+    def _get_backend(self) -> S3StorageService | LocalStorageService:
+        if self._backend is None:
+            self._backend = (
+                S3StorageService()
+                if self.uses_s3_uploads
+                else LocalStorageService(settings.IMAGE_STORAGE_ROOT)
             )
-        except (BotoCoreError, ClientError):
-            logger.exception(
-                "S3 upload failed",
-                extra={"s3_key": s3_key, "bucket": self.bucket},
-            )
-            raise
-        logger.info(
-            "S3 upload completed",
-            extra={"s3_key": s3_key, "bucket": self.bucket},
+        return self._backend
+
+    def upload_bytes(
+        self,
+        *,
+        file_bytes: bytes,
+        s3_key: str,
+        content_type: str,
+    ) -> None:
+        self._get_backend().upload_bytes(
+            file_bytes=file_bytes,
+            s3_key=s3_key,
+            content_type=content_type,
         )
 
     def download_bytes(self, *, s3_key: str) -> bytes:
-        logger.info(
-            "S3 download started",
-            extra={"s3_key": s3_key, "bucket": self.bucket},
-        )
-        try:
-            response = self.client.get_object(
-                Bucket=self.bucket,
-                Key=s3_key,
-            )
-            file_bytes = response["Body"].read()
-        except (BotoCoreError, ClientError):
-            logger.exception(
-                "S3 download failed",
-                extra={"s3_key": s3_key, "bucket": self.bucket},
-            )
-            raise
-        logger.info(
-            "S3 download completed",
-            extra={"s3_key": s3_key, "bucket": self.bucket},
-        )
-        return file_bytes
-    
+        return self._get_backend().download_bytes(s3_key=s3_key)
+
     def generate_presigned_get_url(
-    self,
-    *,
-    s3_key: str,
-    expires_in: int = 3600,
-) -> str:
-        return self.client.generate_presigned_url(
-            ClientMethod="get_object",
-            Params={
-                "Bucket": self.bucket,
-                "Key": s3_key,
-            },
-            ExpiresIn=expires_in,
+        self,
+        *,
+        s3_key: str,
+        expires_in: int = 3600,
+    ) -> str:
+        if not self.uses_s3_uploads:
+            raise ValueError("Presigned URLs are only available in S3 mode.")
+        backend = cast(S3StorageService, self._get_backend())
+        return backend.generate_presigned_get_url(
+            s3_key=s3_key,
+            expires_in=expires_in,
         )
+
+    def get_local_path(self, *, s3_key: str) -> Path:
+        if self.uses_s3_uploads:
+            raise ValueError("Local image paths are only available in local mode.")
+        backend = cast(LocalStorageService, self._get_backend())
+        return backend.resolve_path(s3_key=s3_key)

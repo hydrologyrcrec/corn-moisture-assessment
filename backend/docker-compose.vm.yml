@@ -22,6 +22,11 @@ x-backend: &backend
   restart: unless-stopped
   volumes:
     - model_cache:/app/app/ml_models
+    - type: bind
+      source: /srv/watershed/images
+      target: /app/images
+      bind:
+        create_host_path: false
   depends_on:
     redis:
       condition: service_healthy

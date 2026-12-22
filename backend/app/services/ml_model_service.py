@@ -29,6 +29,13 @@ def download_model_if_missing() -> None:
     if MODEL_PATH.exists():
         logger.debug("Model file already present", extra={"model_path": str(MODEL_PATH)})
         return
+    if not S3_BUCKET_NAME or not MODEL_S3_KEY:
+        raise RuntimeError(
+            "Model weights are missing. Place efficientnetb0.pth in app/ml_models "
+            "(the model_cache volume), or configure S3_BUCKET_NAME and "
+            "MODEL_S3_KEY for the existing S3 model download. "
+            "USE_S3_UPLOADS controls uploaded images only."
+        )
     logger.info(
         "Model download started",
         extra={"model_path": str(MODEL_PATH), "s3_key": MODEL_S3_KEY},

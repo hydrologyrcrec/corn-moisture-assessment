@@ -1,6 +1,7 @@
 import logging
 from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.schemas.image import (
@@ -17,6 +18,33 @@ from app.tasks.image_tasks import predict_image_task
 
 router = APIRouter(prefix="/images", tags=["Images"])
 logger = logging.getLogger(__name__)
+
+@router.get(
+    "/devices/{device_id}/images/{image_id}/content",
+    response_class=FileResponse,
+)
+async def get_local_image_content(
+    device_id: UUID,
+    image_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    service = ImageService(db)
+    path = await service.get_local_image_path(
+        device_id=device_id,
+        image_id=image_id,
+    )
+    if path is None:
+        raise HTTPException(status_code=404, detail="Image not found for this device.")
+
+    return FileResponse(
+        path=path,
+        media_type="image/png" if path.suffix.lower() == ".png" else "image/jpeg",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
 
 @router.post("/upload", response_model=ImageUploadResponse)
 async def upload_image(

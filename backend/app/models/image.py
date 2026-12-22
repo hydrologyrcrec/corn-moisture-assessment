@@ -10,7 +10,7 @@ class Image(Base):
     What:
         Stores one uploaded image and its prediction state.
     Why:
-        The actual image file lives in S3. The database only stores metadata,
+        The actual image file lives in S3 or on the VM image disk. The database only stores metadata,
         processing status, and prediction results.
     """
 

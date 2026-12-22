@@ -1,9 +1,11 @@
 import logging
 import uuid
 from uuid import UUID
+from pathlib import Path
 from fastapi import UploadFile
 from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.config import settings
 from app.models.image import Image
 from app.services.storage_service import StorageService
 logger = logging.getLogger(__name__)
@@ -83,7 +85,7 @@ class ImageService:
 
         return {
             "image": image,
-            "image_url": self.storage.generate_presigned_get_url(s3_key=image.s3_key),
+            "image_url": self._get_image_url(image),
         }
 
     async def get_images_by_device(self, device_id: UUID) -> list[dict]:
@@ -98,9 +100,7 @@ class ImageService:
         return [
             {
                 "image": image,
-                "image_url": self.storage.generate_presigned_get_url(
-                    s3_key=image.s3_key,
-                ),
+                "image_url": self._get_image_url(image),
             }
             for image in images
         ]
@@ -120,8 +120,37 @@ class ImageService:
 
         return {
             "image": image,
-            "image_url": self.storage.generate_presigned_get_url(s3_key=image.s3_key),
+            "image_url": self._get_image_url(image),
         }
+
+    def _get_image_url(self, image: Image) -> str:
+        if not self.storage.uses_s3_uploads:
+            if not settings.PUBLIC_API_BASE_URL:
+                raise ValueError(
+                    "PUBLIC_API_BASE_URL is required to serve local images."
+                )
+            return (
+                f"{settings.PUBLIC_API_BASE_URL}/images/devices/"
+                f"{image.device_id}/images/{image.image_id}/content"
+            )
+
+        return self.storage.generate_presigned_get_url(s3_key=image.s3_key)
+
+    async def get_local_image_path(
+        self,
+        *,
+        device_id: UUID,
+        image_id: UUID,
+    ) -> Path | None:
+        image = await self._get_owned_image(
+            device_id=device_id,
+            image_id=image_id,
+        )
+        if image is None or self.storage.uses_s3_uploads:
+            return None
+
+        path = self.storage.get_local_path(s3_key=image.s3_key)
+        return path if path.is_file() else None
 
     async def add_description(
         self,
@@ -190,7 +219,7 @@ class ImageService:
         if image is None:
             return 0
 
-        # DB delete only. If you want S3 delete too, add delete_object in StorageService.
+        # Preserve existing behavior: delete the DB record, retain the stored file.
         await self.db.delete(image)
         await self.db.commit()
 
